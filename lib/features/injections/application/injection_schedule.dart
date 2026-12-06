@@ -32,3 +32,7 @@ int? intervalBefore(List<InjectionEntry> latestFirst, int index) {
     latestFirst[index].date,
   ).difference(dateFromKey(latestFirst[index + 1].date)).inDays;
 }
+
+/// 实际间隔偏离计划超过 2 天（提前或延后）才算异常。
+bool intervalOffPlan(int actualDays, int planDays) =>
+    (actualDays - planDays).abs() > 2;

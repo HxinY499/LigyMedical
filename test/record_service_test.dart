@@ -304,5 +304,13 @@ void main() {
       expect(intervalBefore(list, 0), 21);
       expect(intervalBefore(list, 1), isNull);
     });
+
+    test('间隔偏离计划两天以内算正常', () {
+      expect(intervalOffPlan(14, 14), isFalse);
+      expect(intervalOffPlan(12, 14), isFalse);
+      expect(intervalOffPlan(16, 14), isFalse);
+      expect(intervalOffPlan(11, 14), isTrue);
+      expect(intervalOffPlan(17, 14), isTrue);
+    });
   });
 }

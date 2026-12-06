@@ -306,7 +306,7 @@ class _InjectionRow extends StatelessWidget {
     final colors = context.colors;
     final date = dateFromKey(entry.date);
     final interval = intervalDays;
-    final late = interval != null && interval > planInterval;
+    final off = interval != null && intervalOffPlan(interval, planInterval);
     final title = entry.drug.isNotEmpty ? entry.drug : '注射';
     final subtitle = [
       if (entry.place.isNotEmpty) entry.place,
@@ -414,8 +414,8 @@ class _InjectionRow extends StatelessWidget {
                     '间隔$interval天',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: late ? FontWeight.w600 : FontWeight.w400,
-                      color: late ? colors.accent : colors.inactive,
+                      fontWeight: off ? FontWeight.w600 : FontWeight.w400,
+                      color: off ? colors.accent : colors.inactive,
                     ),
                   ),
               ],
