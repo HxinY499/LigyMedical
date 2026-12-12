@@ -25,7 +25,7 @@ class AppFab extends StatelessWidget {
       hoverElevation: 0,
       highlightElevation: 0,
       shape: const CircleBorder(),
-      child: const Icon(FLucideIcons.plus, size: 26),
+      child: const Icon(FLucideIcons.plus, size: 22),
     );
   }
 }

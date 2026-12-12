@@ -25,9 +25,9 @@ class SectionLabel extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: FontWeight.w600,
-          color: context.colors.inactive,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: context.colors.muted,
           letterSpacing: 0.3,
         ),
       ),
@@ -59,8 +59,9 @@ class SettingsCard extends StatelessWidget {
             if (i > 0)
               Divider(
                 height: 1,
-                thickness: 1,
+                thickness: 0.6,
                 indent: 60,
+                endIndent: 16,
                 color: colors.lineSoft,
               ),
             children[i],
@@ -125,14 +126,16 @@ class SettingsItem extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: accent ? colors.primary : colors.primarySoft,
+                  color: accent ? colors.primary : colors.fill,
                   borderRadius: context.radii.chipAll,
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   icon,
-                  size: 17,
-                  color: accent ? Colors.white : colors.primary,
+                  size: 18,
+                  color: accent
+                      ? (colors.isDark ? colors.canvasBase : Colors.white)
+                      : colors.muted,
                 ),
               ),
               const SizedBox(width: 12),
@@ -144,8 +147,8 @@ class SettingsItem extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
                         color: accent ? colors.primary : colors.ink,
                         height: 1.25,
                       ),
@@ -156,7 +159,7 @@ class SettingsItem extends StatelessWidget {
                         subtitle!,
                         style: TextStyle(
                           fontSize: 12,
-                          color: colors.inactive,
+                          color: colors.muted,
                           height: 1.3,
                         ),
                       ),
@@ -174,7 +177,11 @@ class SettingsItem extends StatelessWidget {
               if (trailing != null) ...[const SizedBox(width: 12), trailing!],
               if (showChevron) ...[
                 const SizedBox(width: 6),
-                Icon(FLucideIcons.chevronRight, size: 18, color: colors.faint),
+                Icon(
+                  FLucideIcons.chevronRight,
+                  size: 16,
+                  color: colors.inactive,
+                ),
               ],
             ],
           ),

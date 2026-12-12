@@ -94,21 +94,21 @@ class AppColors extends ThemeExtension<AppColors> {
   static const light = AppColors(
     brightness: Brightness.light,
     ink: Color(0xFF17211E),
-    muted: Color(0xFF65716D),
-    inactive: Color(0xFF9AA3A0),
+    muted: Color(0xFF606D6A),
+    inactive: Color(0xFF828E8B),
     faint: Color(0xFFC2CBC6),
-    canvasBase: Color(0xFFF5F5F5),
+    canvasBase: Color(0xFFF4F6F6),
     surface: Color(0xFFFFFFFF),
-    line: Color(0xFFDCDCDC),
-    lineSoft: Color(0xFFEDEDED),
-    fill: Color(0xFFF1F3F2),
+    line: Color(0xFFDCE2E1),
+    lineSoft: Color(0xFFE9EDEC),
+    fill: Color(0xFFF0F3F3),
     primary: Color(0xFF5190F2),
     primarySoft: Color(0xFFE3EDFD),
     expense: Color(0xFFD55A46),
     expenseSoft: Color(0xFFF8E8E4),
     income: Color(0xFF2E7D32),
     incomeSoft: Color(0xFFE8F5E9),
-    danger: Color(0xFFD55A46),
+    danger: Color(0xFFBC3E32),
     dangerSoft: Color(0xFFF8E8E4),
     success: Color(0xFF2E7D32),
     accent: Color(0xFFE5A62E),
@@ -134,10 +134,10 @@ class AppColors extends ThemeExtension<AppColors> {
     inactive: Color(0xFF79837E),
     faint: Color(0xFF5C6661),
     canvasBase: Color(0xFF101413),
-    surface: Color(0xFF1A201E),
-    line: Color(0xFF2E3633),
-    lineSoft: Color(0xFF242B29),
-    fill: Color(0xFF252D2A),
+    surface: Color(0xFF1B2120),
+    line: Color(0xFF333B39),
+    lineSoft: Color(0xFF29302F),
+    fill: Color(0xFF262E2C),
     primary: Color(0xFF6FA5F5),
     primarySoft: Color(0xFF1E2C41),
     expense: Color(0xFFEC7C64),
@@ -584,15 +584,15 @@ class AppColors extends ThemeExtension<AppColors> {
 /// 色值用带蓝的深灰 `#101828` 而不是纯黑——纯黑阴影在浅灰底上会发脏，
 /// 略带冷色调更接近真实环境光。
 const _shadowCardLight = [
-  BoxShadow(color: Color(0x0A101828), offset: Offset(0, 1), blurRadius: 2),
-  BoxShadow(color: Color(0x0F101828), offset: Offset(0, 8), blurRadius: 24),
+  BoxShadow(color: Color(0x08101828), offset: Offset(0, 1), blurRadius: 2),
+  BoxShadow(color: Color(0x07101828), offset: Offset(0, 4), blurRadius: 14),
 ];
 
 /// 深色下阴影必须更黑更重才看得见：浅色那套 4%~6% 的灰压在深底上
 /// 完全消失，卡片会和页底糊成一片。
 const _shadowCardDark = [
-  BoxShadow(color: Color(0x40000000), offset: Offset(0, 1), blurRadius: 2),
-  BoxShadow(color: Color(0x59000000), offset: Offset(0, 8), blurRadius: 24),
+  BoxShadow(color: Color(0x24000000), offset: Offset(0, 1), blurRadius: 2),
+  BoxShadow(color: Color(0x29000000), offset: Offset(0, 4), blurRadius: 14),
 ];
 
 /// Hero 卡的手挑色停（默认蓝）。见 [AppColors.heroGradient]。
@@ -747,10 +747,11 @@ ThemeData buildAppTheme({
       titleSpacing: 4,
       systemOverlayStyle: colors.systemOverlayStyle,
       iconTheme: IconThemeData(color: colors.ink, size: 22),
-      titleTextStyle: _flat(
-        text.titleLarge,
-        colors,
-      ).copyWith(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+      titleTextStyle: _flat(text.titleLarge, colors).copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.2,
+      ),
     ),
     cardTheme: CardThemeData(
       elevation: 0,

@@ -101,7 +101,7 @@ class RecordDetailScreen extends ConsumerWidget {
                             formatFullDate(dateFromKey(record.date)),
                             style: TextStyle(
                               fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w600,
                               color: colors.ink,
                             ),
                           ),
@@ -256,7 +256,7 @@ class _IndicatorRow extends StatelessWidget {
               formatValueWithUnit(item.value.value, item.indicator.unit),
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 color: abnormal ? colors.danger : colors.ink,
               ),
             ),

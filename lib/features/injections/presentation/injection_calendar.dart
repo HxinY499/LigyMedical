@@ -108,7 +108,7 @@ class _InjectionCalendarState extends State<InjectionCalendar> {
                         '${_month.year}年${_month.month}月',
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: colors.ink,
                         ),
                       ),
@@ -209,7 +209,7 @@ class _InjectionCalendarState extends State<InjectionCalendar> {
           '$dayNumber',
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             // 深色下主色被提亮，白字对比不够，与悬浮按钮同一条规则。
             color: colors.isDark ? colors.canvasBase : Colors.white,
           ),
@@ -221,7 +221,7 @@ class _InjectionCalendarState extends State<InjectionCalendar> {
         height: 30,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: projected ? Border.all(color: ringColor, width: 2) : null,
+          border: projected ? Border.all(color: ringColor, width: 1.5) : null,
         ),
         alignment: Alignment.center,
         child: Text(
@@ -229,7 +229,7 @@ class _InjectionCalendarState extends State<InjectionCalendar> {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isToday || projected
-                ? FontWeight.w800
+                ? FontWeight.w600
                 : FontWeight.w500,
             color: projected
                 ? ringColor

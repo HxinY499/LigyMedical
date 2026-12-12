@@ -65,7 +65,7 @@ class IndicatorChart extends StatelessWidget {
           horizontalInterval: _niceStep(maxY - minY),
           getDrawingHorizontalLine: (_) => FlLine(
             color: colors.lineSoft,
-            strokeWidth: 1,
+            strokeWidth: 0.6,
             dashArray: const [4, 4],
           ),
         ),
@@ -192,7 +192,7 @@ class IndicatorChart extends StatelessWidget {
           LineChartBarData(
             spots: spots,
             color: colors.primary,
-            barWidth: 2.5,
+            barWidth: 2,
             isStrokeCapRound: true,
             isStrokeJoinRound: true,
             dotData: FlDotData(
@@ -201,7 +201,7 @@ class IndicatorChart extends StatelessWidget {
                 return FlDotCirclePainter(
                   radius: 4,
                   color: abnormal ? colors.danger : colors.surface,
-                  strokeWidth: 2.5,
+                  strokeWidth: 2,
                   strokeColor: abnormal ? colors.danger : colors.primary,
                 );
               },
@@ -212,7 +212,7 @@ class IndicatorChart extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  colors.primary.withValues(alpha: 0.16),
+                  colors.primary.withValues(alpha: 0.10),
                   colors.primary.withValues(alpha: 0),
                 ],
               ),

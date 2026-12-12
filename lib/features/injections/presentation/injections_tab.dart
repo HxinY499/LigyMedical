@@ -128,7 +128,7 @@ class _InjectionsTabState extends ConsumerState<InjectionsTab> {
                       if (i != indexes.first)
                         Divider(
                           height: 1,
-                          thickness: 1,
+                          thickness: 0.6,
                           indent: 68,
                           color: colors.lineSoft,
                         ),
@@ -216,7 +216,8 @@ class _SummaryCard extends StatelessWidget {
                   '${next.month}月${next.day}日',
                   style: TextStyle(
                     fontSize: 28,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.6,
                     height: 1.15,
                     color: overdue ? colors.danger : colors.ink,
                   ),
@@ -247,7 +248,7 @@ class _SummaryCard extends StatelessWidget {
           ),
           if (note.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Divider(height: 1, thickness: 1, color: colors.lineSoft),
+            Divider(height: 1, thickness: 0.6, color: colors.lineSoft),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

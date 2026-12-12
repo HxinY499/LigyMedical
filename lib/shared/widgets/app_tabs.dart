@@ -32,7 +32,7 @@ class AppTabs<T> extends StatelessWidget {
       height: 40,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: colors.fill,
         borderRadius: context.radii.blockAll,
       ),
       child: LayoutBuilder(
@@ -49,7 +49,7 @@ class AppTabs<T> extends StatelessWidget {
                 width: slotWidth,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: colors.primarySoft,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(
                       math.max(0, context.radii.block - 4),
                     ),
@@ -70,7 +70,7 @@ class AppTabs<T> extends StatelessWidget {
                             style: DefaultTextStyle.of(context).style.copyWith(
                               fontSize: 13.5,
                               fontWeight: value == selected
-                                  ? FontWeight.w700
+                                  ? FontWeight.w600
                                   : FontWeight.w500,
                               color: value == selected
                                   ? colors.primary

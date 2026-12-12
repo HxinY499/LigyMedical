@@ -56,7 +56,7 @@ class ProfileAvatar extends StatelessWidget {
         initial,
         style: TextStyle(
           fontSize: size * 0.42,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           // 深色下主色被提亮，白字对比不够，与悬浮按钮同一条规则。
           color: context.colors.isDark
               ? context.colors.canvasBase

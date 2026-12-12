@@ -29,7 +29,7 @@ class EmptyState extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             title,
-            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           if (detail != null) ...[
             const SizedBox(height: 6),

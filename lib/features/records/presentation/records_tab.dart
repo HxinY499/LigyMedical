@@ -99,7 +99,8 @@ class _MonthHeader extends StatelessWidget {
         '$year年$monthNumber月',
         style: TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.4,
           color: context.colors.muted,
         ),
       ),
@@ -123,7 +124,7 @@ class _MonthCard extends StatelessWidget {
             if (i > 0)
               Divider(
                 height: 1,
-                thickness: 1,
+                thickness: 0.6,
                 indent: 68,
                 color: colors.lineSoft,
               ),
@@ -173,7 +174,7 @@ class RecordRow extends StatelessWidget {
                     '${date.day}',
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.2,
                       color: colors.ink,
                     ),
@@ -199,7 +200,7 @@ class RecordRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             height: 1.4,
                             color: colors.ink,
                           ),
@@ -329,7 +330,7 @@ class _IndicatorChip extends StatelessWidget {
             formatNumber(value),
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: abnormal ? colors.danger : colors.ink,
             ),
           ),

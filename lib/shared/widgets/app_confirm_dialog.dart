@@ -45,8 +45,8 @@ Future<bool> showAppConfirmDialog(
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  height: 1.5,
                   color: colors.ink,
                 ),
               ),
@@ -67,7 +67,7 @@ Future<bool> showAppConfirmDialog(
                     confirmLabel,
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),

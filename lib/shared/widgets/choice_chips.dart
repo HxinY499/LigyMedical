@@ -52,7 +52,11 @@ class AppChip extends StatelessWidget {
     final foreground = selected ? colors.primary : colors.ink;
     return Material(
       color: selected ? colors.primarySoft : colors.surface,
-      shape: const StadiumBorder(),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected ? colors.primarySoft : colors.lineSoft,
+        ),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -71,7 +75,7 @@ class AppChip extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 13.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   color: foreground,
                 ),
               ),

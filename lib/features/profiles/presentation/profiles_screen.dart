@@ -176,7 +176,7 @@ class _NextInjectionLine extends ConsumerWidget {
     final tint = overdue ? colors.danger : colors.primary;
     return Column(
       children: [
-        Divider(height: 1, thickness: 1, color: colors.lineSoft),
+        Divider(height: 1, thickness: 0.6, color: colors.lineSoft),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
           child: Row(

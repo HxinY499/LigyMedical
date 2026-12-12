@@ -48,7 +48,7 @@ class IndicatorsTab extends ConsumerWidget {
                     if (i > 0)
                       Divider(
                         height: 1,
-                        thickness: 1,
+                        thickness: 0.6,
                         indent: 16,
                         color: colors.lineSoft,
                       ),
@@ -109,7 +109,7 @@ class _SeriesRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.4,
                       color: colors.ink,
                     ),
@@ -191,7 +191,7 @@ class _EmptySeriesRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       height: 1.4,
                       color: colors.ink,
                     ),
