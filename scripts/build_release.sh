@@ -1,46 +1,55 @@
-#!/bin/zsh
+#!/bin/bash
 
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-# 与 LigyTally 共用同一把签名密钥与钥匙串条目。
-KEYCHAIN_ACCOUNT="HxinY499"
-KEYCHAIN_SERVICE="LigyTally Android Release Keystore"
-KEYSTORE_PATH="${LIGY_KEYSTORE_PATH:-$HOME/.android/ligy-tally-release.jks}"
-KEY_ALIAS="${LIGY_KEY_ALIAS:-ligy-tally}"
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-export PATH="$JAVA_HOME/bin:$PATH"
+source "$ROOT_DIR/scripts/release_common.sh"
 
-if [[ ! -f "$KEYSTORE_PATH" ]]; then
-  echo "Release keystore not found: $KEYSTORE_PATH" >&2
-  exit 1
-fi
+require_cmd flutter
+require_cmd rsync
+require_cmd python3
+require_oss_auth
+ensure_java
 
-if ! STORE_PASSWORD="$(security find-generic-password \
-  -a "$KEYCHAIN_ACCOUNT" \
-  -s "$KEYCHAIN_SERVICE" \
-  -w 2>/dev/null)"; then
-  echo "Release password not found in macOS Keychain." >&2
-  exit 1
-fi
+KIT_DIR="$(mktemp -d /tmp/ligy-medical-kit.XXXXXX)"
+BUILD_DIR=""
+SYMBOLS_DIR=""
+SYMBOLS_UPLOADED=0
 
-export LIGY_KEYSTORE_PATH="$KEYSTORE_PATH"
+cleanup() {
+  unset STORE_PASSWORD KEY_PASSWORD LIGY_STORE_PASSWORD LIGY_KEY_PASSWORD || true
+  rm -rf -- "$KIT_DIR"
+  if [[ -n "$BUILD_DIR" ]]; then
+    rm -rf -- "$BUILD_DIR"
+  fi
+  if [[ "$SYMBOLS_UPLOADED" == 1 && -n "$SYMBOLS_DIR" ]]; then
+    rm -rf -- "$SYMBOLS_DIR"
+  fi
+}
+trap cleanup EXIT
+
+fetch_signing_kit "$KIT_DIR"
+STORE_PASSWORD="$(cat "$KIT_DIR/store-password")"
+KEY_PASSWORD="$(cat "$KIT_DIR/key-password")"
+KEY_ALIAS="$(cat "$KIT_DIR/alias")"
+export LIGY_KEYSTORE_PATH="$KIT_DIR/keystore.jks"
 export LIGY_STORE_PASSWORD="$STORE_PASSWORD"
-export LIGY_KEY_PASSWORD="$STORE_PASSWORD"
+export LIGY_KEY_PASSWORD="$KEY_PASSWORD"
 export LIGY_KEY_ALIAS="$KEY_ALIAS"
 
 cd "$ROOT_DIR"
+unset PUB_HOSTED_URL FLUTTER_STORAGE_BASE_URL
 
 VERSION="$(awk '/^version:/ {print $2}' pubspec.yaml)"
 VERSION_NAME="${VERSION%%+*}"
-SYMBOLS_DIR="${LIGY_SYMBOLS_DIR:-$HOME/Documents/LigyMedical-release-symbols/$VERSION_NAME}"
+[[ -n "$VERSION_NAME" && "$VERSION_NAME" != "$VERSION" ]] || release_die "pubspec.yaml 的 version 必须是 <name>+<code>"
 
 flutter pub get
 flutter analyze
 flutter test --timeout 30s
 
 BUILD_DIR="$(mktemp -d /tmp/ligy-medical-release.XXXXXX)"
-trap 'rm -rf -- "$BUILD_DIR"' EXIT
+SYMBOLS_DIR="$(mktemp -d /tmp/ligy-medical-symbols.XXXXXX)"
 
 rsync -a \
   --exclude='.git/' \
@@ -49,9 +58,6 @@ rsync -a \
   --exclude='build/' \
   --exclude='dist/' \
   "$ROOT_DIR/" "$BUILD_DIR/"
-
-mkdir -p "$SYMBOLS_DIR"
-chmod 700 "$(dirname "$SYMBOLS_DIR")" "$SYMBOLS_DIR"
 
 cd "$BUILD_DIR"
 export PUB_CACHE="$BUILD_DIR/.pub-cache"
@@ -64,25 +70,26 @@ flutter build apk --release \
 DIST_DIR="$ROOT_DIR/dist"
 APK_PATH="$DIST_DIR/LigyMedical-$VERSION_NAME.apk"
 SHA_PATH="$APK_PATH.sha256"
-APKSIGNER="$HOME/Library/Android/sdk/build-tools/36.0.0/apksigner"
+APKSIGNER="$(find_apksigner)"
 
 mkdir -p "$DIST_DIR"
 cp "$BUILD_DIR/build/app/outputs/flutter-apk/app-release.apk" "$APK_PATH"
 
-"$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+verify_out="$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")"
+printf '%s\n' "$verify_out"
+case "$verify_out" in
+  *Verifies*) ;;
+  *) release_die "验签未通过" ;;
+esac
+assert_release_cert "$verify_out"
+assert_apk_has_no_user_path "$APK_PATH"
+write_sha256 "$APK_PATH" "$SHA_PATH"
+sha_name="$(awk 'NR==1 {print $2}' "$SHA_PATH")"
+[[ "$sha_name" == "$(basename "$APK_PATH")" ]] || release_die "校验文件里的文件名不对"
 
-if LC_ALL=C grep -a -q -E 'file:///Users/|/Users/' "$APK_PATH"; then
-  echo "Release APK contains an absolute user path; refusing to publish." >&2
-  exit 1
-fi
-
-(
-  cd "$DIST_DIR"
-  shasum -a 256 "$(basename "$APK_PATH")" > "$(basename "$SHA_PATH")"
-)
-
-unset STORE_PASSWORD LIGY_STORE_PASSWORD LIGY_KEY_PASSWORD
+upload_symbols "$SYMBOLS_DIR" "$VERSION_NAME"
+SYMBOLS_UPLOADED=1
 
 echo "Release APK: $APK_PATH"
 echo "SHA-256:    $SHA_PATH"
-echo "Symbols:    $SYMBOLS_DIR"
+echo "Symbols:    oss://${SECRETS_BUCKET}/${SYMBOLS_PREFIX}/${VERSION_NAME}/"

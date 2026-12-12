@@ -1,25 +1,12 @@
-#!/bin/zsh
+#!/bin/bash
 
 set -euo pipefail
 
-# 把已构建的正式 APK 发到阿里云 OSS。
+# 把已构建的正式 APK 发到阿里云 OSS 的 medical/ 目录。
 # notes 必须先给人看过；没确认之前不要跑这个脚本。
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-
-# 与 LigyTally 共用桶，所有文件放在 medical/ 目录下，不碰桶根目录里 LigyTally 的文件。
-BUCKET="ligy-tally-releases"
-PREFIX="medical"
-
-# 清单和 APK 走**两个不同的域名**，不要合成一个常量。
-#
-# 清单必须留在 OSS 默认域名：应用把这条地址硬编码在 `kUpdateManifestUrl` 里，
-# 换了就等于所有已安装版本都查不到更新。JSON 在这个域名上可以匿名读。
-MANIFEST_BASE="https://ligy-tally-releases.oss-cn-hangzhou.aliyuncs.com/$PREFIX"
-
-# APK 只能从自定义域名下。OSS 默认域名对 APK 返回 400（ApkDownloadForbidden），
-# 而且返回的是一段 XML，浏览器里看不出下到的不是包。
-DOWNLOAD_BASE="https://releases.ligezhang.cn/$PREFIX"
+source "$ROOT_DIR/scripts/release_common.sh"
 
 NOTES="${1:-}"
 if [[ -z "$NOTES" ]]; then
@@ -36,19 +23,15 @@ if [[ "$NOTES" != $'## 更新内容'$'\n'* ]]; then
   echo "notes 第一行必须是 ## 更新内容" >&2
   exit 1
 fi
-if ! print -r -- "$NOTES" | grep -qE '^- '; then
+if ! printf '%s\n' "$NOTES" | grep -qE '^- '; then
   echo "notes 至少要有一条以 - 开头的更新内容" >&2
   exit 1
 fi
 
-if ! command -v ossutil >/dev/null; then
-  echo "未找到 ossutil。先安装并完成 ossutil config。" >&2
-  exit 1
-fi
-if [[ ! -f "$HOME/.ossutilconfig" ]]; then
-  echo "未找到 ~/.ossutilconfig，先登录 ossutil。" >&2
-  exit 1
-fi
+require_oss_auth
+require_cmd python3
+require_cmd curl
+[[ "$RELEASE_PREFIX" == "medical" ]] || release_die "安装包前缀必须是 medical"
 
 cd "$ROOT_DIR"
 
@@ -71,8 +54,17 @@ if [[ ! "$SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
   exit 1
 fi
 
-APK_SIZE="$(stat -f '%z' "$APK_PATH")"
+APK_SIZE="$(file_size "$APK_PATH")"
+if [[ ! "$APK_SIZE" =~ ^[0-9]+$ ]]; then
+  echo "无法读取 APK 大小: $APK_PATH" >&2
+  exit 1
+fi
+
 APK_URL="$DOWNLOAD_BASE/$APK_NAME"
+case "$APK_URL" in
+  https://releases.ligezhang.cn/medical/LigyMedical-*) ;;
+  *) release_die "apk_url 必须在自定义域名的 medical/ 下: $APK_URL" ;;
+esac
 
 python3 - "$MANIFEST_PATH" "$VERSION_NAME" "$APK_NAME" "$APK_URL" "$APK_SIZE" "$SHA256" "$NOTES" <<'PY'
 import json
@@ -92,20 +84,20 @@ with open(path, "w", encoding="utf-8") as fh:
     fh.write("\n")
 PY
 
-ossutil cp "$APK_PATH" "oss://$BUCKET/$PREFIX/$APK_NAME" \
+ossutil cp "$APK_PATH" "oss://$RELEASE_BUCKET/$RELEASE_PREFIX/$APK_NAME" \
   --acl public-read \
   --content-type application/vnd.android.package-archive \
   --force
-ossutil cp "$APK_PATH" "oss://$BUCKET/$PREFIX/LigyMedical-latest.apk" \
+ossutil cp "$APK_PATH" "oss://$RELEASE_BUCKET/$RELEASE_PREFIX/LigyMedical-latest.apk" \
   --acl public-read \
   --content-type application/vnd.android.package-archive \
   --force
-ossutil cp "$SHA_PATH" "oss://$BUCKET/$PREFIX/$APK_NAME.sha256" \
+ossutil cp "$SHA_PATH" "oss://$RELEASE_BUCKET/$RELEASE_PREFIX/$APK_NAME.sha256" \
   --acl public-read \
   --content-type text/plain \
   --force
 # 清单最后传，避免客户端先看到新版本却还下不到包。
-ossutil cp "$MANIFEST_PATH" "oss://$BUCKET/$PREFIX/latest.json" \
+ossutil cp "$MANIFEST_PATH" "oss://$RELEASE_BUCKET/$RELEASE_PREFIX/latest.json" \
   --acl public-read \
   --content-type application/json \
   --cache-control "no-cache" \
