@@ -1240,7 +1240,7 @@ class AttachmentEntry extends DataClass implements Insertable<AttachmentEntry> {
   /// 只有图片有缩略图。
   final String? thumbnailPath;
 
-  /// 原始文件名，PDF 列表里显示用。
+  /// 附件名称，用户可改。PDF 默认是原始文件名，图片默认为空（不显示名称）。
   final String name;
   final int sizeBytes;
   final int sortOrder;
@@ -5727,10 +5727,11 @@ class $$ProfilesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (recordsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ProfileEntry,
                           $ProfilesTable,
-                          RecordEntry
+                          RecordEntry,
+                          $RecordsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -5741,17 +5742,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).recordsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (indicatorsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ProfileEntry,
                           $ProfilesTable,
-                          IndicatorEntry
+                          IndicatorEntry,
+                          $IndicatorsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -5762,17 +5762,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).indicatorsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (drugsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ProfileEntry,
                           $ProfilesTable,
-                          DrugEntry
+                          DrugEntry,
+                          $DrugsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -5783,17 +5782,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).drugsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (injectionPlansRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ProfileEntry,
                           $ProfilesTable,
-                          InjectionPlanEntry
+                          InjectionPlanEntry,
+                          $InjectionPlansTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -5804,17 +5802,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).injectionPlansRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (injectionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ProfileEntry,
                           $ProfilesTable,
-                          InjectionEntry
+                          InjectionEntry,
+                          $InjectionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -5825,17 +5822,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).injectionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (injectionPhotosRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ProfileEntry,
                           $ProfilesTable,
-                          InjectionPhotoEntry
+                          InjectionPhotoEntry,
+                          $InjectionPhotosTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -5846,10 +5842,8 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).injectionPhotosRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                     ];
@@ -6456,10 +6450,11 @@ class $$RecordsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (attachmentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RecordEntry,
                           $RecordsTable,
-                          AttachmentEntry
+                          AttachmentEntry,
+                          $AttachmentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$RecordsTableReferences
@@ -6470,17 +6465,16 @@ class $$RecordsTableTableManager
                                 table,
                                 p0,
                               ).attachmentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.recordId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'record_id',
                           typedResults: items,
                         ),
                       if (fieldValuesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RecordEntry,
                           $RecordsTable,
-                          FieldValueEntry
+                          FieldValueEntry,
+                          $FieldValuesTable
                         >(
                           currentTable: table,
                           referencedTable: $$RecordsTableReferences
@@ -6491,17 +6485,16 @@ class $$RecordsTableTableManager
                                 table,
                                 p0,
                               ).fieldValuesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.recordId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'record_id',
                           typedResults: items,
                         ),
                       if (indicatorValuesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RecordEntry,
                           $RecordsTable,
-                          IndicatorValueEntry
+                          IndicatorValueEntry,
+                          $IndicatorValuesTable
                         >(
                           currentTable: table,
                           referencedTable: $$RecordsTableReferences
@@ -6512,10 +6505,8 @@ class $$RecordsTableTableManager
                                 table,
                                 p0,
                               ).indicatorValuesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.recordId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'record_id',
                           typedResults: items,
                         ),
                     ];
@@ -7182,10 +7173,11 @@ class $$FieldDefsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (fieldValuesRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       FieldDefEntry,
                       $FieldDefsTable,
-                      FieldValueEntry
+                      FieldValueEntry,
+                      $FieldValuesTable
                     >(
                       currentTable: table,
                       referencedTable: $$FieldDefsTableReferences
@@ -7196,8 +7188,8 @@ class $$FieldDefsTableTableManager
                             table,
                             p0,
                           ).fieldValuesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.fieldId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'field_id',
                       typedResults: items,
                     ),
                 ];
@@ -7996,10 +7988,11 @@ class $$IndicatorsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (indicatorValuesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           IndicatorEntry,
                           $IndicatorsTable,
-                          IndicatorValueEntry
+                          IndicatorValueEntry,
+                          $IndicatorValuesTable
                         >(
                           currentTable: table,
                           referencedTable: $$IndicatorsTableReferences
@@ -8010,10 +8003,8 @@ class $$IndicatorsTableTableManager
                                 table,
                                 p0,
                               ).indicatorValuesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.indicatorId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'indicator_id',
                           typedResults: items,
                         ),
                     ];
@@ -8923,10 +8914,11 @@ class $$DrugsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (injectionPlansRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           DrugEntry,
                           $DrugsTable,
-                          InjectionPlanEntry
+                          InjectionPlanEntry,
+                          $InjectionPlansTable
                         >(
                           currentTable: table,
                           referencedTable: $$DrugsTableReferences
@@ -8937,17 +8929,16 @@ class $$DrugsTableTableManager
                                 table,
                                 p0,
                               ).injectionPlansRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.drugId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'drug_id',
                           typedResults: items,
                         ),
                       if (injectionPhotosRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           DrugEntry,
                           $DrugsTable,
-                          InjectionPhotoEntry
+                          InjectionPhotoEntry,
+                          $InjectionPhotosTable
                         >(
                           currentTable: table,
                           referencedTable: $$DrugsTableReferences
@@ -8958,10 +8949,8 @@ class $$DrugsTableTableManager
                                 table,
                                 p0,
                               ).injectionPhotosRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.drugId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'drug_id',
                           typedResults: items,
                         ),
                     ];
@@ -9874,10 +9863,11 @@ class $$InjectionsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (injectionPhotosRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           InjectionEntry,
                           $InjectionsTable,
-                          InjectionPhotoEntry
+                          InjectionPhotoEntry,
+                          $InjectionPhotosTable
                         >(
                           currentTable: table,
                           referencedTable: $$InjectionsTableReferences
@@ -9888,10 +9878,8 @@ class $$InjectionsTableTableManager
                                 table,
                                 p0,
                               ).injectionPhotosRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.injectionId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'injection_id',
                           typedResults: items,
                         ),
                     ];
