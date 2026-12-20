@@ -13,7 +13,7 @@ import 'record_detail_screen.dart';
 import 'record_widgets.dart';
 import '../../profiles/presentation/profile_theme.dart';
 
-/// 档案的记录时间线：按月分组，每月一张卡，月内记录用发丝线分隔。
+/// 档案的记录时间线：按月分组，每月一张卡，日期与指标共用一条时间轴。
 class RecordsTab extends ConsumerStatefulWidget {
   const RecordsTab({super.key, required this.profileId});
 
@@ -98,10 +98,9 @@ class _MonthHeader extends StatelessWidget {
       child: Text(
         '$year年$monthNumber月',
         style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 0.4,
-          color: context.colors.muted,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: context.colors.ink,
         ),
       ),
     );
@@ -115,21 +114,16 @@ class _MonthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return SurfaceCard(
       padding: EdgeInsets.zero,
       child: Column(
         children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                thickness: 0.6,
-                indent: 68,
-                color: colors.lineSoft,
-              ),
-            RecordRow(bundle: items[i]),
-          ],
+          for (var i = 0; i < items.length; i++)
+            RecordRow(
+              bundle: items[i],
+              first: i == 0,
+              last: i == items.length - 1,
+            ),
         ],
       ),
     );
@@ -138,7 +132,15 @@ class _MonthCard extends StatelessWidget {
 
 /// 时间线上的一条记录：日期栏 + 标题 / 内容 / 指标，有图时右侧挂缩略图。
 class RecordRow extends StatelessWidget {
-  const RecordRow({super.key, required this.bundle});
+  const RecordRow({
+    super.key,
+    required this.bundle,
+    required this.first,
+    required this.last,
+  });
+
+  final bool first;
+  final bool last;
 
   final RecordBundle bundle;
 
@@ -154,109 +156,90 @@ class RecordRow extends StatelessWidget {
     final title = record.hospital.isNotEmpty
         ? record.hospital
         : record.recordKind.label;
-    return InkWell(
+    return TimelineRow(
+      day: date.day,
+      caption: formatWeekday(date),
+      outlined: record.recordKind == RecordKind.checkup,
+      first: first,
+      last: last,
       onTap: () => Navigator.of(context).push(
         profileRoute<void>(
           record.profileId,
           (_) => RecordDetailScreen(recordId: record.id),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 36,
-              child: Column(
-                children: [
-                  Text(
-                    '${date.day}',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      height: 1.2,
-                      color: colors.ink,
-                    ),
-                  ),
-                  Text(
-                    formatWeekday(date),
-                    style: TextStyle(fontSize: 11, color: colors.inactive),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            height: 1.4,
-                            color: colors.ink,
-                          ),
-                        ),
-                      ),
-                      // 就诊是默认类型，每条都标一遍只是噪音；只标出体检。
-                      if (record.recordKind == RecordKind.checkup) ...[
-                        const SizedBox(width: 6),
-                        RecordKindTag(kind: record.recordKind),
-                      ],
-                    ],
-                  ),
-                  if (record.content.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
                       child: Text(
-                        record.content,
-                        maxLines: 2,
+                        title,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.5,
-                          height: 1.5,
-                          color: colors.muted,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                          color: colors.ink,
                         ),
                       ),
                     ),
-                  if (bundle.indicators.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: _IndicatorLine(items: bundle.indicators),
+                    // 就诊是默认类型，每条都标一遍只是噪音；只标出体检。
+                    if (record.recordKind == RecordKind.checkup) ...[
+                      const SizedBox(width: 6),
+                      RecordKindTag(kind: record.recordKind),
+                    ],
+                  ],
+                ),
+                if (record.content.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      record.content,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: colors.muted,
+                      ),
                     ),
-                ],
+                  ),
+                if (bundle.indicators.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: _IndicatorLine(items: bundle.indicators),
+                  ),
+              ],
+            ),
+          ),
+          if (firstThumb != null) ...[
+            const SizedBox(width: 12),
+            LocalThumbnail(relativePath: firstThumb, size: 48),
+          ] else if (bundle.attachments.isNotEmpty) ...[
+            const SizedBox(width: 12),
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Icon(
+                FLucideIcons.paperclip,
+                size: 15,
+                color: colors.inactive,
               ),
             ),
-            if (firstThumb != null) ...[
-              const SizedBox(width: 12),
-              LocalThumbnail(relativePath: firstThumb, size: 48),
-            ] else if (bundle.attachments.isNotEmpty) ...[
-              const SizedBox(width: 12),
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Icon(
-                  FLucideIcons.paperclip,
-                  size: 15,
-                  color: colors.inactive,
-                ),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// 行内指标：每项一个小块（名称 · 数值 · 单位），块内不折行，异常的整块标红。
+/// 行内指标：每项一个小块，窄屏允许数值与名称分行，异常的整块标红。
 ///
 /// 体检一次能带几十项，列表里只露前 [_kMaxShown] 项，其余收成「+N」，
 /// 完整的在详情页看。
@@ -307,61 +290,61 @@ class _IndicatorChip extends StatelessWidget {
     final abnormal = isAbnormal(item.indicator, value);
     final unit = item.indicator.unit;
     return _ChipBox(
-      background: abnormal ? colors.dangerSoft : colors.fill,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
+      background: abnormal ? colors.dangerSoft : colors.primarySoft,
+      child: Wrap(
+        spacing: 5,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          // 名称最先让位：长名字省略，数值始终完整。
-          Flexible(
-            child: Text(
-              item.indicator.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: abnormal ? colors.danger : colors.muted,
-              ),
-            ),
-          ),
-          const SizedBox(width: 5),
           Text(
-            formatNumber(value),
+            item.indicator.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: abnormal ? colors.danger : colors.ink,
+              fontSize: 12,
+              color: abnormal ? colors.danger : colors.muted,
             ),
           ),
-          if (unit.isNotEmpty) ...[
-            const SizedBox(width: 2),
-            Text(
-              unit,
-              style: TextStyle(
-                fontSize: 11,
-                color: abnormal ? colors.danger : colors.inactive,
-              ),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: formatNumber(value),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: abnormal ? colors.danger : colors.primaryInk,
+                  ),
+                ),
+                if (unit.isNotEmpty)
+                  TextSpan(
+                    text: ' $unit',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: abnormal ? colors.danger : colors.muted,
+                    ),
+                  ),
+                if (status == RangeStatus.high || status == RangeStatus.low)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Icon(
+                      status == RangeStatus.high
+                          ? FLucideIcons.arrowUp
+                          : FLucideIcons.arrowDown,
+                      size: 13,
+                      color: colors.danger,
+                    ),
+                  ),
+              ],
             ),
-          ],
-          if (status == RangeStatus.high || status == RangeStatus.low)
-            Padding(
-              padding: const EdgeInsets.only(left: 2),
-              child: Icon(
-                status == RangeStatus.high
-                    ? FLucideIcons.arrowUp
-                    : FLucideIcons.arrowDown,
-                size: 12,
-                color: colors.danger,
-              ),
-            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// 指标小块的底：浅灰圆角，最宽不超过一行的大半，免得一项独占一行。
+/// 指标小块的底：限制宽度，给同一行的其他指标留出空间。
 class _ChipBox extends StatelessWidget {
   const _ChipBox({required this.background, required this.child});
 

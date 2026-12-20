@@ -321,7 +321,13 @@ class _HeaderContent extends StatelessWidget {
         height: kAppHeaderHeight,
         child: Row(
           children: [
-            const SizedBox(width: kAppHeaderGutter),
+            if (showBack)
+              const Padding(
+                padding: EdgeInsets.only(left: _actionEdgeInset, right: 4),
+                child: _BackButton(),
+              )
+            else
+              const SizedBox(width: kAppHeaderGutter),
             Expanded(child: content!),
             if (actionList.isEmpty)
               const SizedBox(width: kAppHeaderGutter)

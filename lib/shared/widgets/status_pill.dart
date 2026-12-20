@@ -23,12 +23,14 @@ class StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final (background, foreground) = switch (tone) {
-      StatusTone.primary => (colors.primarySoft, colors.primary),
+      StatusTone.primary => (colors.primarySoft, colors.primaryInk),
       StatusTone.danger => (colors.dangerSoft, colors.danger),
       // 琥珀字压在琥珀浅底上对比太弱，字往墨色压一档。
       StatusTone.accent => (
         colors.accent.withValues(alpha: colors.isDark ? 0.2 : 0.14),
-        colors.isDark ? colors.accent : Color.lerp(colors.accent, colors.ink, 0.3)!,
+        colors.isDark
+            ? colors.accent
+            : Color.lerp(colors.accent, colors.ink, 0.3)!,
       ),
       StatusTone.neutral => (colors.fill, colors.muted),
     };

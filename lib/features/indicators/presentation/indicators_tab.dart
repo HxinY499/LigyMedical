@@ -36,36 +36,21 @@ class IndicatorsTab extends ConsumerWidget {
             child: EmptyState(icon: FLucideIcons.chartLine, title: '还没有指标'),
           );
         }
-        final colors = context.colors;
         return SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverToBoxAdapter(
-            child: SurfaceCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        thickness: 0.6,
-                        indent: 16,
-                        color: colors.lineSoft,
-                      ),
-                    _SeriesRow(
-                      series: items[i],
-                      onTap: () => Navigator.of(context).push(
-                        profileRoute<void>(
-                          profileId,
-                          (_) => IndicatorScreen(
-                            profileId: profileId,
-                            indicatorId: items[i].indicator.id,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+          sliver: SliverList.separated(
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => _SeriesRow(
+              series: items[index],
+              onTap: () => Navigator.of(context).push(
+                profileRoute<void>(
+                  profileId,
+                  (_) => IndicatorScreen(
+                    profileId: profileId,
+                    indicatorId: items[index].indicator.id,
+                  ),
+                ),
               ),
             ),
           ),
@@ -86,127 +71,82 @@ class _SeriesRow extends StatelessWidget {
     final colors = context.colors;
     final indicator = series.indicator;
     final points = series.points;
-    if (points.isEmpty) {
-      return _EmptySeriesRow(indicator: indicator, onTap: onTap);
-    }
-    final latest = points.last;
-    final previous = points.length > 1 ? points[points.length - 2] : null;
-    final abnormal = isAbnormal(indicator, latest.value);
-    final delta = previous == null ? null : latest.value - previous.value;
-    return InkWell(
+    final latest = points.lastOrNull;
+    final abnormal = latest != null && isAbnormal(indicator, latest.value);
+    return SurfaceCard(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    indicator.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
-                      color: colors.ink,
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  indicator.name,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: colors.ink,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${formatDotDate(latest.date)} · 共 ${points.length} 次',
-                    style: TextStyle(fontSize: 12, color: colors.inactive),
-                  ),
-                ],
+                ),
               ),
-            ),
-            Sparkline(
-              values: [for (final p in points) p.value],
-              color: abnormal ? colors.danger : colors.primary,
-            ),
-            const SizedBox(width: 14),
-            SizedBox(
-              width: 84,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: formatNumber(latest.value),
+              Icon(FLucideIcons.chevronRight, size: 17, color: colors.inactive),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (latest != null) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          formatNumber(latest.value),
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 26,
+                            height: 1.2,
                             fontWeight: FontWeight.w600,
                             color: abnormal ? colors.danger : colors.ink,
                           ),
                         ),
-                        if (indicator.unit.isNotEmpty)
-                          TextSpan(
-                            text: ' ${indicator.unit}',
-                            style: TextStyle(fontSize: 11, color: colors.muted),
-                          ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                      ),
+                      if (indicator.unit.isNotEmpty)
+                        Text(
+                          indicator.unit,
+                          style: TextStyle(fontSize: 13, color: colors.muted),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 3),
-                  if (delta != null) DeltaText(delta: delta),
-                ],
-              ),
+                ),
+                const SizedBox(width: 12),
+                Sparkline(
+                  values: [for (final p in points) p.value],
+                  color: abnormal ? colors.danger : colors.primary,
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 新建了但还没填过数值的指标。
-class _EmptySeriesRow extends StatelessWidget {
-  const _EmptySeriesRow({required this.indicator, required this.onTap});
-
-  final IndicatorEntry indicator;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    indicator.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
-                      color: colors.ink,
-                    ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${formatDotDate(latest.date)} · 共 ${points.length} 次',
+                    style: TextStyle(fontSize: 12.5, color: colors.muted),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '暂无数据',
-                    style: TextStyle(fontSize: 12, color: colors.inactive),
+                ),
+                if (points.length > 1)
+                  DeltaText(
+                    delta: latest.value - points[points.length - 2].value,
                   ),
-                ],
-              ),
+              ],
             ),
-            Icon(FLucideIcons.chevronRight, size: 16, color: colors.faint),
-          ],
-        ),
+          ] else
+            Text('暂无数据', style: TextStyle(fontSize: 13, color: colors.muted)),
+        ],
       ),
     );
   }
@@ -216,7 +156,9 @@ class _EmptySeriesRow extends StatelessWidget {
 ///
 /// 只表达方向，不染红绿：指标升高是好是坏因项而异，统一染色会误导。
 class DeltaText extends StatelessWidget {
-  const DeltaText({super.key, required this.delta});
+  const DeltaText({super.key, required this.delta, this.inheritColor = false});
+
+  final bool inheritColor;
 
   final double delta;
 
@@ -227,6 +169,9 @@ class DeltaText extends StatelessWidget {
     final text = rounded == 0
         ? '持平'
         : '${rounded > 0 ? '↑' : '↓'} ${formatNumber(rounded.abs())}';
-    return Text(text, style: TextStyle(fontSize: 12, color: colors.muted));
+    return Text(
+      text,
+      style: TextStyle(fontSize: 13, color: inheritColor ? null : colors.muted),
+    );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_accent.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_shift.dart';
 
 /// 档案可选的标识色，同时就是进入该档案后的主题色。顺序即存库下标，只能往后追加。
 ///
@@ -22,10 +23,13 @@ const kProfileAccents = [
 AccentChoice profileAccent(int index) =>
     kProfileAccents[index.clamp(0, kProfileAccents.length - 1)];
 
+String profileColorName(int index) =>
+    profileAccent(index).preset?.label ?? (index == 3 ? '绿' : '棕');
+
 Color profileColor(int index, Brightness brightness) =>
     profileAccent(index).primaryOf(brightness);
 
-/// 头像：标识色实底圆角方块 + 首字（英文转大写）。
+/// 头像与档案选色同源，首字在深浅主题下都保持可读。
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({
     super.key,
@@ -40,27 +44,28 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
+    final colors = context.colors;
+    final color = profileColor(colorIndex, colors.brightness);
     final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     return Container(
       width: size,
       height: size,
-      decoration: ShapeDecoration(
-        color: profileColor(colorIndex, brightness),
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(size * 0.3),
-        ),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color.lerp(colors.surface, color, colors.isDark ? 0.22 : 0.14),
       ),
       alignment: Alignment.center,
-      child: Text(
-        initial,
-        style: TextStyle(
-          fontSize: size * 0.42,
-          fontWeight: FontWeight.w600,
-          // 深色下主色被提亮，白字对比不够，与悬浮按钮同一条规则。
-          color: context.colors.isDark
-              ? context.colors.canvasBase
-              : Colors.white,
+      child: ExcludeSemantics(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            initial,
+            style: TextStyle(
+              fontSize: size * 0.42,
+              fontWeight: FontWeight.w600,
+              color: withRelativeLuminance(color, colors.isDark ? 0.65 : 0.11),
+            ),
+          ),
         ),
       ),
     );

@@ -78,8 +78,10 @@ class ProfilesScreen extends ConsumerWidget {
                       sliver: SliverList.separated(
                         itemCount: items.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) =>
-                            _ProfileCard(profile: items[index]),
+                        itemBuilder: (context, index) => ProfileTheme(
+                          colorIndex: items[index].colorIndex,
+                          child: _ProfileCard(profile: items[index]),
+                        ),
                       ),
                     ),
                   ],
@@ -121,7 +123,7 @@ class _ProfileCard extends ConsumerWidget {
                 ProfileAvatar(
                   name: profile.name,
                   colorIndex: profile.colorIndex,
-                  size: 44,
+                  size: 50,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -133,21 +135,26 @@ class _ProfileCard extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 17,
+                          fontSize: 19,
                           fontWeight: FontWeight.w600,
                           height: 1.25,
                           color: colors.ink,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 5),
                       Text(
                         meta,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: colors.muted),
+                        style: TextStyle(fontSize: 13, color: colors.muted),
                       ),
                     ],
                   ),
+                ),
+                Icon(
+                  FLucideIcons.chevronRight,
+                  size: 18,
+                  color: colors.inactive,
                 ),
               ],
             ),
@@ -159,7 +166,7 @@ class _ProfileCard extends ConsumerWidget {
   }
 }
 
-/// 卡片底部的注射条：与上半部分用一道发丝线分开，右侧倒计时胶囊。
+/// 卡片底部的注射条：底色跟随档案，右侧倒计时胶囊。
 class _NextInjectionLine extends ConsumerWidget {
   const _NextInjectionLine({required this.profile});
 
@@ -173,39 +180,47 @@ class _NextInjectionLine extends ConsumerWidget {
     if (injections == null) return const SizedBox.shrink();
     final next = nextInjectionDate(injections, plan?.intervalDays ?? 14);
     final overdue = next != null && next.isBefore(dateOnly(DateTime.now()));
-    final tint = overdue ? colors.danger : colors.primary;
-    return Column(
-      children: [
-        Divider(height: 1, thickness: 0.6, color: colors.lineSoft),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-          child: Row(
-            children: [
-              Icon(FLucideIcons.syringe, size: 16, color: tint),
-              const SizedBox(width: 10),
-              Text('下次注射', style: TextStyle(fontSize: 13, color: colors.muted)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  next == null ? '未开始' : formatDayWithWeekday(next),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: overdue ? colors.danger : colors.ink,
-                  ),
-                ),
-              ),
-              if (next != null)
-                StatusPill(
-                  label: formatRelativeDays(next),
-                  tone: overdue ? StatusTone.danger : StatusTone.primary,
-                ),
-            ],
-          ),
+    final tint = overdue ? colors.danger : colors.primaryInk;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: Color.lerp(colors.surface, tint, colors.isDark ? 0.10 : 0.065),
+          borderRadius: context.radii.blockAll,
         ),
-      ],
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: Row(
+          children: [
+            Icon(FLucideIcons.syringe, size: 16, color: tint),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '下次注射',
+                    style: TextStyle(fontSize: 13, color: colors.muted),
+                  ),
+                  Text(
+                    next == null ? '未开始' : formatDayWithWeekday(next),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: overdue ? colors.danger : colors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (next != null)
+              StatusPill(
+                label: formatRelativeDays(next),
+                tone: overdue ? StatusTone.danger : StatusTone.primary,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

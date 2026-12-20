@@ -141,7 +141,6 @@ class IndicatorScreen extends ConsumerWidget {
     final indicator = series.indicator;
     final points = series.points;
     final range = formatRange(indicator);
-    final bottom = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       body: AppTopBar(
@@ -155,11 +154,13 @@ class IndicatorScreen extends ConsumerWidget {
         ],
         slivers: [
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(16, 4, 16, 104 + bottom),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             sliver: SliverList.list(
               children: [
                 SurfaceCard(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+                  padding: points.isEmpty
+                      ? const EdgeInsets.all(18)
+                      : EdgeInsets.zero,
                   child: points.isEmpty
                       ? _EmptySummary(range: range)
                       : _Summary(
@@ -215,10 +216,19 @@ class IndicatorScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: AppFab(
-        tooltip: '添加数值',
-        onPressed: () => _openValueEditor(context, indicator),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Tooltip(
+            message: '添加数值',
+            child: AppButton(
+              prefix: const Icon(FLucideIcons.plus),
+              onPress: () => _openValueEditor(context, indicator),
+              child: const Text('添加数值'),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -237,60 +247,31 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final indicator = series.indicator;
     final points = series.points;
     final latest = points.last;
-    final previous = points.length > 1 ? points[points.length - 2] : null;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '最近一次 · ${formatDotDate(latest.date)}',
-          style: TextStyle(fontSize: 12.5, color: colors.muted),
+        SummaryHeader(
+          icon: FLucideIcons.chartLine,
+          title: '最近一次 · ${formatDotDate(latest.date)}',
+          value: formatNumber(latest.value),
+          unit: indicator.unit,
+          detail: range == null ? '未设置参考范围' : '参考范围 $range',
+          warning: isAbnormal(indicator, latest.value),
+          trailing: points.length > 1
+              ? DeltaText(
+                  delta: latest.value - points[points.length - 2].value,
+                  inheritColor: true,
+                )
+              : null,
         ),
-        const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              formatNumber(latest.value),
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
-                color: isAbnormal(indicator, latest.value)
-                    ? colors.danger
-                    : colors.ink,
-              ),
-            ),
-            if (indicator.unit.isNotEmpty) ...[
-              const SizedBox(width: 6),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  indicator.unit,
-                  style: TextStyle(fontSize: 14, color: colors.muted),
-                ),
-              ),
-            ],
-            const Spacer(),
-            if (previous != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: DeltaText(delta: latest.value - previous.value),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          range == null ? '未设置参考范围' : '参考范围 $range',
-          style: TextStyle(fontSize: 12.5, color: colors.inactive),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 220,
-          child: IndicatorChart(series: series, onTapPoint: onTapPoint),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 18, 20, 12),
+          child: SizedBox(
+            height: 210,
+            child: IndicatorChart(series: series, onTapPoint: onTapPoint),
+          ),
         ),
       ],
     );
@@ -362,28 +343,42 @@ class _HistoryRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    formatDotDate(point.date),
-                    style: TextStyle(fontSize: 14.5, color: colors.ink),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      formatDotDate(point.date),
+                      style: TextStyle(fontSize: 14.5, color: colors.ink),
+                    ),
                   ),
-                  if (fromRecord)
+                  if (fromRecord) ...[
+                    const SizedBox(height: 3),
                     Text(
                       '来自记录',
-                      style: TextStyle(fontSize: 11.5, color: colors.inactive),
+                      style: TextStyle(fontSize: 12, color: colors.muted),
                     ),
+                  ],
                 ],
               ),
             ),
-            if (previous != null) ...[
-              DeltaText(delta: point.value - previous!.value),
-              const SizedBox(width: 14),
-            ],
-            Text(
-              formatValueWithUnit(point.value, indicator.unit),
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w700,
-                color: abnormal ? colors.danger : colors.ink,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formatValueWithUnit(point.value, indicator.unit),
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: abnormal ? colors.danger : colors.ink,
+                    ),
+                  ),
+                  if (previous != null) ...[
+                    const SizedBox(height: 3),
+                    DeltaText(delta: point.value - previous!.value),
+                  ],
+                ],
               ),
             ),
             SizedBox(

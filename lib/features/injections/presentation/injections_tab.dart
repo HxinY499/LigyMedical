@@ -73,9 +73,9 @@ class _InjectionsTabState extends ConsumerState<InjectionsTab> {
                   child: Text(
                     injections.isEmpty ? '注射记录' : '已打 ${injections.length} 针',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 18,
                       fontWeight: FontWeight.w600,
-                      color: colors.muted,
+                      color: colors.ink,
                     ),
                   ),
                 ),
@@ -124,17 +124,10 @@ class _InjectionsTabState extends ConsumerState<InjectionsTab> {
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    for (final i in indexes) ...[
-                      if (i != indexes.first)
-                        Divider(
-                          height: 1,
-                          thickness: 0.6,
-                          indent: 68,
-                          color: colors.lineSoft,
-                        ),
-                      // 序号与间隔按全部历史算，不按年重置：年初第一针的间隔
-                      // 仍是距去年最后一针的天数。
+                    for (final i in indexes)
                       _InjectionRow(
+                        first: i == indexes.first,
+                        last: i == indexes.last,
                         entry: injections[i],
                         number: injections.length - i,
                         intervalDays: intervalBefore(injections, i),
@@ -142,7 +135,6 @@ class _InjectionsTabState extends ConsumerState<InjectionsTab> {
                         hasPhotos: photoInjectionIds.contains(injections[i].id),
                         onTap: () => _openEditor(entry: injections[i]),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -187,94 +179,48 @@ class _SummaryCard extends StatelessWidget {
     final note = plan?.note ?? '';
     final details = '每${plan?.intervalDays ?? 14}天';
     return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            drug.isEmpty ? '下次注射' : '下次注射 · $drug',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: colors.muted),
+          SummaryHeader(
+            icon: FLucideIcons.calendarDays,
+            title: drug.isEmpty ? '下次注射' : '下次注射 · $drug',
+            value: next == null ? '记录第一针后开始计算' : '${next.month}月${next.day}日',
+            unit: next == null ? '' : formatWeekday(next),
+            placeholder: next == null,
+            warning: overdue,
+            detail: next == null
+                ? details
+                : '${formatRelativeDays(next)} · $details',
           ),
-          const SizedBox(height: 6),
-          if (next == null)
-            Text(
-              '记录第一针后开始计算',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: colors.ink,
+          if (note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      FLucideIcons.info,
+                      size: 16,
+                      color: colors.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      note,
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: colors.ink,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            )
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '${next.month}月${next.day}日',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.6,
-                    height: 1.15,
-                    color: overdue ? colors.danger : colors.ink,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  formatWeekday(next),
-                  style: TextStyle(fontSize: 15, color: colors.muted),
-                ),
-              ],
             ),
-          const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(
-              children: [
-                if (next != null)
-                  TextSpan(
-                    text: '${formatRelativeDays(next)} · ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: overdue ? colors.danger : colors.primary,
-                    ),
-                  ),
-                TextSpan(text: details),
-              ],
-            ),
-            style: TextStyle(fontSize: 13.5, color: colors.muted),
-          ),
-          if (note.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Divider(height: 1, thickness: 0.6, color: colors.lineSoft),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    FLucideIcons.info,
-                    size: 14,
-                    color: colors.accent,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    note,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: colors.muted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );
@@ -288,6 +234,8 @@ class _SummaryCard extends StatelessWidget {
 class _InjectionRow extends StatelessWidget {
   const _InjectionRow({
     required this.entry,
+    required this.first,
+    required this.last,
     required this.number,
     required this.intervalDays,
     required this.planInterval,
@@ -296,6 +244,8 @@ class _InjectionRow extends StatelessWidget {
   });
 
   final InjectionEntry entry;
+  final bool first;
+  final bool last;
   final int number;
   final int? intervalDays;
   final int planInterval;
@@ -313,116 +263,96 @@ class _InjectionRow extends StatelessWidget {
       if (entry.place.isNotEmpty) entry.place,
       if (entry.site.isNotEmpty) entry.site,
     ].join(' · ');
-    return InkWell(
+    return TimelineRow(
+      day: date.day,
+      caption: '${date.month}月',
+      first: first,
+      last: last,
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 36,
-              child: Column(
-                children: [
-                  Text(
-                    '${date.day}',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                      color: colors.ink,
-                    ),
-                  ),
-                  Text(
-                    '${date.month}月',
-                    style: TextStyle(fontSize: 11, color: colors.inactive),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.4,
-                            color: colors.ink,
-                          ),
-                        ),
-                      ),
-                      if (hasPhotos) ...[
-                        const SizedBox(width: 6),
-                        Icon(
-                          FLucideIcons.image,
-                          size: 14,
-                          color: colors.inactive,
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      style: TextStyle(fontSize: 13, color: colors.muted),
-                    ),
-                  if (entry.note.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(top: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.fill,
-                        borderRadius: context.radii.chipAll,
-                      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
                       child: Text(
-                        entry.note,
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13,
-                          height: 1.45,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
                           color: colors.ink,
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '第$number针',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.6,
-                    color: colors.inactive,
-                  ),
+                    if (hasPhotos) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        FLucideIcons.image,
+                        size: 14,
+                        color: colors.inactive,
+                      ),
+                    ],
+                  ],
                 ),
-                if (interval != null)
+                if (subtitle.isNotEmpty)
                   Text(
-                    '间隔$interval天',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: off ? FontWeight.w600 : FontWeight.w400,
-                      color: off ? colors.accent : colors.inactive,
+                    subtitle,
+                    style: TextStyle(fontSize: 13, color: colors.muted),
+                  ),
+                if (entry.note.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.fill,
+                      borderRadius: context.radii.chipAll,
+                    ),
+                    child: Text(
+                      entry.note,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.45,
+                        color: colors.ink,
+                      ),
                     ),
                   ),
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '第$number针',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.6,
+                  color: colors.inactive,
+                ),
+              ),
+              if (interval != null)
+                Text(
+                  '间隔$interval天',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: off ? FontWeight.w600 : FontWeight.w400,
+                    color: off ? colors.accent : colors.muted,
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

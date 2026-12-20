@@ -91,6 +91,26 @@ Future<void> _seed(AppDatabase db) async {
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
+  test('全部档案色在深浅模式下的按钮文字都保持对比度', () {
+    for (final brightness in Brightness.values) {
+      for (final accent in kProfileAccents) {
+        final colors = AppColors.resolve(
+          brightness,
+          AppearanceConfig.initial.copyWith(accent: accent),
+        );
+        final luminances = [
+          colors.primary.computeLuminance(),
+          colors.onPrimary.computeLuminance(),
+        ]..sort();
+        expect(
+          (luminances.last + 0.05) / (luminances.first + 0.05),
+          greaterThanOrEqualTo(4.5),
+          reason: '$accent $brightness',
+        );
+      }
+    }
+  });
+
   testWidgets('主要页面在手机宽度下都能渲染', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
@@ -161,6 +181,10 @@ void main() {
     await tester.tap(find.text('血沉'));
     await settle();
     expect(find.text('历史 · 2 次'), findsOneWidget);
+    await tester.tap(find.byTooltip('添加数值'));
+    await settle();
+    expect(find.text('数值（mm/h）'), findsOneWidget);
+    await back();
     await back();
     await settle();
 
@@ -269,7 +293,12 @@ void main() {
     }
 
     await settle();
-    // 「妈妈」的标识色是下标 1（橙），首页还是全局蓝。
+    // 列表里的每张卡片有自己的颜色。修改其中一份档案不影响另一份。
+    Color primaryAt(String label) =>
+        tester.element(find.text(label).last).colors.primary;
+    expect(primaryAt('健康档案'), AppColors.light.primary);
+    expect(primaryAt('妈妈'), profileColor(1, Brightness.light));
+    expect(primaryAt('我'), profileColor(0, Brightness.light));
     await tester.tap(find.text('妈妈').last);
     await settle();
     final fab = tester.widget<FloatingActionButton>(
@@ -277,12 +306,30 @@ void main() {
     );
     expect(fab.backgroundColor, profileColor(1, Brightness.light));
     expect(fab.backgroundColor, isNot(AppColors.light.primary));
+    expect(find.text('注射'), findsNothing);
+    expect(primaryAt('记录'), profileColor(1, Brightness.light));
 
     // 从档案里再打开的页面同样是档案色。
     await tester.tap(find.byTooltip('新建记录'));
     await settle();
     final context = tester.element(find.text('新建记录').last);
     expect(context.colors.primary, profileColor(1, Brightness.light));
+
+    await tester.tap(find.byTooltip('返回').last);
+    await settle();
+    await tester.tap(find.byTooltip('编辑档案'));
+    await settle();
+    await tester.tap(find.byTooltip('紫色'));
+    await settle();
+    expect(primaryAt('档案主题色'), profileColor(4, Brightness.light));
+    await tester.tap(find.text('保存'));
+    await settle();
+    expect(primaryAt('记录'), profileColor(4, Brightness.light));
+    expect(find.text('注射'), findsNothing);
+    await tester.tap(find.byTooltip('返回').last);
+    await settle();
+    expect(primaryAt('妈妈'), profileColor(4, Brightness.light));
+    expect(primaryAt('我'), profileColor(0, Brightness.light));
 
     await tester.pumpWidget(const SizedBox());
     for (var i = 0; i < 5; i++) {
@@ -324,7 +371,10 @@ void main() {
     await settle();
     expect(find.byTooltip('新建记录'), findsOneWidget);
 
-    // 悬浮按钮跟着标签变，用它判断当前在哪一页。
+    // 切换时保留之前选中的记录类型，底栏按钮与当前页一致。
+    await tester.tap(find.text('体检'));
+    await settle();
+    expect(find.text('没有这类记录'), findsOneWidget);
     await tester.fling(find.byType(PageView), const Offset(-300, 0), 1500);
     await settle();
     expect(find.byTooltip('新建指标'), findsOneWidget);
@@ -336,6 +386,13 @@ void main() {
     await tester.fling(find.byType(PageView), const Offset(300, 0), 1500);
     await settle();
     expect(find.byTooltip('新建指标'), findsOneWidget);
+
+    await tester.tap(find.text('记录'));
+    await settle();
+    expect(find.text('没有这类记录'), findsOneWidget);
+    await tester.tap(find.text('全部'));
+    await settle();
+    expect(find.text('26'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     for (var i = 0; i < 5; i++) {

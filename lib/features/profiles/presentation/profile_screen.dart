@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_widgets.dart';
 import '../../indicators/presentation/indicator_edit_screen.dart';
@@ -14,16 +15,18 @@ import '../../injections/presentation/injection_plan_screen.dart';
 import '../../injections/presentation/injections_tab.dart';
 import '../../records/presentation/record_editor_screen.dart';
 import '../../records/presentation/records_tab.dart';
+import 'profile_avatar.dart';
 import 'profile_editor_screen.dart';
 import 'profile_theme.dart';
 
 enum ProfileTab {
-  records('记录'),
-  indicators('指标'),
-  injections('注射');
+  records('记录', FLucideIcons.notebookText, '新建记录'),
+  indicators('指标', FLucideIcons.chartLine, '新建指标'),
+  injections('注射', FLucideIcons.syringe, '记录注射');
 
-  const ProfileTab(this.label);
-
+  const ProfileTab(this.label, this.icon, this.action);
+  final IconData icon;
+  final String action;
   final String label;
 }
 
@@ -49,12 +52,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   /// 点标签：页面滑过去，标签在 [PageView.onPageChanged] 里跟着更新。
   void _goTo(int index) {
+    // 跨过中间页时直接切换，避免短暂显示错误的新增操作。
+    final skipPage = (index - _index).abs() > 1;
     setState(() => _index = index);
-    _pages.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 280),
-      curve: Curves.easeOutCubic,
-    );
+    final duration = context.motion(const Duration(milliseconds: 260));
+    if (skipPage || duration == Duration.zero) {
+      _pages.jumpToPage(index);
+      return;
+    }
+    _pages.animateToPage(index, duration: duration, curve: Curves.easeOutCubic);
   }
 
   void _addRecord() {
@@ -123,19 +129,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       });
     }
     final tab = tabs[_index];
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    final colors = context.colors;
     return Scaffold(
       body: Material(
         color: context.colors.canvas,
         child: Column(
           children: [
-            // 页头与标签固定在上方，下面的各页左右滑动、各自上下滚动。
+            // 身份和编辑入口固定，下面的各页独立滚动。
             CustomScrollView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               slivers: [
                 AppHeaderSliver(
-                  title: profile.name,
+                  content: Row(
+                    children: [
+                      ProfileAvatar(
+                        name: profile.name,
+                        colorIndex: profile.colorIndex,
+                        size: 34,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          profile.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: kAppHeaderTitleStyle(colors),
+                        ),
+                      ),
+                    ],
+                  ),
                   showBack: Navigator.of(context).canPop(),
                   collapsible: false,
                   actions: [
@@ -179,15 +202,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: AppTabs<ProfileTab>(
-                values: tabs,
-                labelOf: (value) => value.label,
-                selected: tab,
-                onChanged: (value) => _goTo(tabs.indexOf(value)),
-              ),
-            ),
             Expanded(
               child: PageView(
                 controller: _pages,
@@ -197,6 +211,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     _KeepAlivePage(
                       child: CustomScrollView(
                         slivers: [
+                          const SliverToBoxAdapter(child: SizedBox(height: 12)),
                           switch (page) {
                             ProfileTab.records => RecordsTab(
                               profileId: profile.id,
@@ -208,10 +223,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               profileId: profile.id,
                             ),
                           },
-                          // 给悬浮按钮让出位置，最后一张卡不被挡住。
-                          SliverToBoxAdapter(
-                            child: SizedBox(height: 96 + bottom),
-                          ),
+                          const SliverToBoxAdapter(child: SizedBox(height: 24)),
                         ],
                       ),
                     ),
@@ -221,18 +233,111 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: switch (tab) {
-        ProfileTab.records => AppFab(onPressed: _addRecord, tooltip: '新建记录'),
-        ProfileTab.injections => AppFab(
-          onPressed: _addInjection,
-          tooltip: '记录注射',
+      bottomNavigationBar: _ProfileBar(
+        tabs: tabs,
+        selected: tab,
+        onSelect: _goTo,
+        onAdd: switch (tab) {
+          ProfileTab.records => _addRecord,
+          ProfileTab.injections => _addInjection,
+          ProfileTab.indicators => _addIndicator,
+        },
+      ),
+    );
+  }
+}
+
+/// 把当前页的新增操作放在导航旁边，滚动时不会遮住最后一条记录。
+class _ProfileBar extends StatelessWidget {
+  const _ProfileBar({
+    required this.tabs,
+    required this.selected,
+    required this.onSelect,
+    required this.onAdd,
+  });
+
+  final List<ProfileTab> tabs;
+  final ProfileTab selected;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      child: SafeArea(
+        top: false,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: colors.lineSoft)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(6, 8, 16, 8),
+            child: Row(
+              children: [
+                for (final tab in tabs)
+                  Expanded(
+                    child: Semantics(
+                      selected: selected == tab,
+                      button: true,
+                      child: InkWell(
+                        onTap: () => onSelect(tabs.indexOf(tab)),
+                        borderRadius: context.radii.blockAll,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: context.motion(
+                                const Duration(milliseconds: 160),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 4,
+                              ),
+                              decoration: ShapeDecoration(
+                                color: selected == tab
+                                    ? colors.primarySoft
+                                    : Colors.transparent,
+                                shape: const StadiumBorder(),
+                              ),
+                              child: Icon(
+                                tab.icon,
+                                size: 21,
+                                color: selected == tab
+                                    ? colors.primaryInk
+                                    : colors.muted,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              tab.label,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: selected == tab
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: selected == tab
+                                    ? colors.primaryInk
+                                    : colors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 10),
+                AppFab(
+                  tooltip: selected.action,
+                  onPressed: onAdd,
+                  extended: true,
+                ),
+              ],
+            ),
+          ),
         ),
-        ProfileTab.indicators => AppFab(
-          onPressed: _addIndicator,
-          tooltip: '新建指标',
-        ),
-      },
+      ),
     );
   }
 }

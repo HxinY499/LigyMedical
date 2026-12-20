@@ -268,6 +268,17 @@ class AppColors extends ThemeExtension<AppColors> {
   /// 实色，见 `AppChromeGlass`。卡片则一直用 [surface]，是实底。
   Color get canvas => hasWallpaper ? Colors.transparent : canvasBase;
 
+  /// 同一档案的文字和图标需要比色块有更强的对比。
+  Color get primaryInk => withRelativeLuminance(primary, isDark ? 0.52 : 0.115);
+
+  /// 实色主按钮在各个档案下都应有足够的文字对比度。
+  Color get onPrimary {
+    final luminance = relativeLuminance(primary);
+    if (luminance <= 0.18) return Colors.white;
+    if (luminance < 0.23) return Colors.black;
+    return const Color(0xFF0A1923);
+  }
+
   /// 当前档位下 Hero 卡的整套卡面 + 前景色。
   ///
   /// 三档都在这里现算而不是各存一份：[gradient] 档的色停本身已经是从
@@ -818,8 +829,7 @@ ThemeData buildAppTheme({
 /// - background    → 页面底色
 /// - card / border → 卡片面色 + 淡描边
 ///
-/// 所有「压在彩色底上的前景色」取 [AppColors.canvasBase] 而不是 `canvas`：
-/// 壁纸模式下后者是透明的，那会让深色皮肤的 FAB 上的加号直接消失。
+/// 实色主按钮的前景色由 [AppColors.onPrimary] 按档案色的亮度选取。
 ///
 /// 通过 [FThemeData] 重建（而不是 `copyWith`）只改颜色与圆角，其余间距/字体
 /// 沿用 forui 触屏预设，保证组件观感一致。
@@ -843,10 +853,9 @@ FThemeData buildForuiTheme({
       background: resolved.canvas,
       foreground: resolved.ink,
       primary: resolved.primary,
-      // 深色下强调色被提亮了，压白字对比度不够，改用深墨色前景。
-      primaryForeground: dark ? resolved.canvasBase : Colors.white,
+      primaryForeground: resolved.onPrimary,
       secondary: resolved.primarySoft,
-      secondaryForeground: resolved.primary,
+      secondaryForeground: resolved.primaryInk,
       muted: resolved.fill,
       mutedForeground: resolved.muted,
       destructive: resolved.danger,

@@ -94,7 +94,7 @@ class IndicatorChart extends StatelessWidget {
                 child: Text(
                   formatNumber(double.parse(value.toStringAsFixed(2))),
                   textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 10.5, color: colors.inactive),
+                  style: TextStyle(fontSize: 11, color: colors.muted),
                 ),
               ),
             ),
@@ -122,7 +122,7 @@ class IndicatorChart extends StatelessWidget {
                     sameYear
                         ? '${date.month}/${date.day}'
                         : '${date.year % 100}/${date.month}',
-                    style: TextStyle(fontSize: 10.5, color: colors.inactive),
+                    style: TextStyle(fontSize: 11, color: colors.muted),
                   ),
                 );
               },
@@ -250,7 +250,7 @@ class Sparkline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: const Size(64, 26),
+      size: const Size(94, 32),
       painter: _SparklinePainter(values, color),
     );
   }
@@ -289,6 +289,19 @@ class _SparklinePainter extends CustomPainter {
       for (var i = 1; i < values.length; i++) {
         path.lineTo(at(i).dx, at(i).dy);
       }
+      final area = Path.from(path)
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [color.withValues(alpha: 0.23), color.withValues(alpha: 0)],
+          ).createShader(Offset.zero & size),
+      );
       canvas.drawPath(path, paint);
     }
     canvas.drawCircle(at(values.length - 1), 2.6, Paint()..color = color);

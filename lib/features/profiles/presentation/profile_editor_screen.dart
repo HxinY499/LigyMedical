@@ -121,39 +121,45 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
                   autofocus: !_editing,
                 ),
                 const SizedBox(height: 20),
-                const FormSectionLabel('标识色'),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (var i = 0; i < kProfileAccents.length; i++)
-                      GestureDetector(
-                        onTap: () => setState(() => _colorIndex = i),
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: profileColor(i, brightness),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: i == _colorIndex
-                                  ? colors.ink
-                                  : Colors.transparent,
-                              width: 2.5,
+                const FormSectionLabel('档案主题色'),
+                SurfaceCard(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 8 * 44 ? 8 : 4;
+                      return Wrap(
+                        children: [
+                          for (var i = 0; i < kProfileAccents.length; i++)
+                            SizedBox(
+                              width: constraints.maxWidth / columns,
+                              child: Semantics(
+                                selected: i == _colorIndex,
+                                child: IconButton(
+                                  tooltip: '${profileColorName(i)}色',
+                                  onPressed: () =>
+                                      setState(() => _colorIndex = i),
+                                  icon: Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      color: profileColor(i, brightness),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: i == _colorIndex
+                                        ? Icon(
+                                            FLucideIcons.check,
+                                            size: 20,
+                                            color: colors.onPrimary,
+                                          )
+                                        : null,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                          child: i == _colorIndex
-                              ? Icon(
-                                  FLucideIcons.check,
-                                  size: 16,
-                                  color: colors.isDark
-                                      ? colors.canvasBase
-                                      : Colors.white,
-                                )
-                              : null,
-                        ),
-                      ),
-                  ],
+                        ],
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 24),
                 const FormSectionLabel('模块'),
