@@ -10,7 +10,7 @@ class Profiles extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
 
-  /// [kProfileAccents] 的下标：档案标识色，也是进入该档案后的主题色。
+  /// 档案主题色，存储预设序号或自选色的色相与饱和度编码。
   IntColumn get colorIndex => integer().withDefault(const Constant(0))();
 
   /// 是否在档案里显示「注射」模块。

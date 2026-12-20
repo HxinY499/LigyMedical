@@ -20,6 +20,7 @@ export 'app_text_field.dart';
 export 'app_tile.dart';
 export 'app_toast.dart';
 export 'choice_chips.dart';
+export 'editor_page.dart';
 export 'empty_state.dart';
 export 'form_widgets.dart';
 export 'segmented_control.dart';

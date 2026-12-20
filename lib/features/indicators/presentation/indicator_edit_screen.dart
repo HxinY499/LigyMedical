@@ -140,82 +140,83 @@ class _IndicatorEditScreenState extends ConsumerState<IndicatorEditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
     const numberKeyboard = TextInputType.numberWithOptions(
       decimal: true,
       signed: true,
     );
-    return Scaffold(
-      body: AppTopBar(
-        title: _editing ? '编辑指标' : '新建指标',
-        actions: [
-          if (_editing)
-            AppHeaderAction(
-              icon: FLucideIcons.trash2,
-              tooltip: '删除指标',
-              onTap: _delete,
+    return EditorPage(
+      busy: _saving,
+      onSave: _save,
+      title: _editing ? '编辑指标' : '新建指标',
+      actions: [
+        if (_editing)
+          AppHeaderAction(
+            icon: FLucideIcons.trash2,
+            tooltip: '删除指标',
+            onTap: _delete,
+          ),
+      ],
+      children: [
+        EditorGroup(
+          children: [
+            AppTextField(
+              icon: FLucideIcons.chartLine,
+              controller: _name,
+              label: const Text('名称'),
+              hint: '如空腹血糖',
+              autofocus: !_editing,
             ),
-        ],
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottom),
-            sliver: SliverList.list(
-              children: [
-                AppTextField(
-                  controller: _name,
-                  label: const Text('名称'),
-                  autofocus: !_editing,
-                ),
-                if (_editing) ...[
-                  const SizedBox(height: 6),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Text(
-                      '改成已有指标的名字会把两者合并',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: context.colors.inactive,
-                      ),
+            AppTextField(
+              icon: FLucideIcons.ruler,
+              controller: _unit,
+              label: const Text('单位'),
+              hint: '如 mmol/L',
+            ),
+          ],
+        ),
+        if (_editing)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              '改成已有指标的名字会把两者合并',
+              style: TextStyle(fontSize: 13, color: context.colors.muted),
+            ),
+          ),
+        SurfaceCard(
+          child: Column(
+            children: [
+              const EditorHeading(
+                Text('参考范围'),
+                icon: FLucideIcons.slidersHorizontal,
+                trailing: Text('可只填一边', style: TextStyle(fontSize: 13)),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      controller: _low,
+                      hint: '下限',
+                      keyboardType: numberKeyboard,
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    child: Text('–'),
+                  ),
+                  Expanded(
+                    child: AppTextField(
+                      controller: _high,
+                      hint: '上限',
+                      keyboardType: numberKeyboard,
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
-                AppTextField(controller: _unit, label: const Text('单位')),
-                const SizedBox(height: 16),
-                const FormSectionLabel('参考范围（可只填一边）'),
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppTextField(
-                        controller: _low,
-                        hint: '下限',
-                        keyboardType: numberKeyboard,
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 10),
-                      child: Text('–'),
-                    ),
-                    Expanded(
-                      child: AppTextField(
-                        controller: _high,
-                        hint: '上限',
-                        keyboardType: numberKeyboard,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                BottomActionButton(
-                  label: '保存',
-                  busy: _saving,
-                  onPressed: _save,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

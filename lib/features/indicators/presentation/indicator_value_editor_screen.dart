@@ -79,48 +79,41 @@ class _IndicatorValueEditorScreenState
   @override
   Widget build(BuildContext context) {
     final unit = widget.indicator.unit;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Scaffold(
-      body: AppTopBar(
-        title: widget.indicator.name,
-        actions: [
-          if (_editing)
-            AppHeaderAction(
-              icon: FLucideIcons.trash2,
-              tooltip: '删除',
-              onTap: _delete,
-            ),
-        ],
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottom),
-            sliver: SliverList.list(
-              children: [
-                DateField(
-                  value: _date,
-                  onChanged: (value) => setState(() => _date = value),
-                ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _value,
-                  label: Text(unit.isEmpty ? '数值' : '数值（$unit）'),
-                  autofocus: !_editing,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                BottomActionButton(
-                  label: '保存',
-                  busy: _saving,
-                  onPressed: _save,
-                ),
-              ],
-            ),
+    return EditorPage(
+      busy: _saving,
+      onSave: _save,
+      title: widget.indicator.name,
+      actions: [
+        if (_editing)
+          AppHeaderAction(
+            icon: FLucideIcons.trash2,
+            tooltip: '删除',
+            onTap: _delete,
           ),
-        ],
-      ),
+      ],
+      children: [
+        EditorGroup(
+          children: [
+            DateField(
+              value: _date,
+              onChanged: (value) => setState(() => _date = value),
+            ),
+
+            AppTextField(
+              controller: _value,
+              emphasis: true,
+              icon: FLucideIcons.chartLine,
+              hint: '—',
+              label: Text(unit.isEmpty ? '数值' : '数值（$unit）'),
+              autofocus: !_editing,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -162,87 +162,95 @@ class _InjectionEditorScreenState extends ConsumerState<InjectionEditorScreen> {
       if (_drug != null && !drugNames.contains(_drug)) _drug!,
     ];
     final kept = _kept;
-    final bottom = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      body: AppTopBar(
-        title: _editing ? '编辑注射' : '记录注射',
-        actions: [
-          if (_editing)
-            AppHeaderAction(
-              icon: FLucideIcons.trash2,
-              tooltip: '删除',
-              onTap: _delete,
+    return EditorPage(
+      busy: _saving || kept == null,
+      onSave: _save,
+      title: _editing ? '编辑注射' : '记录注射',
+      actions: [
+        if (_editing)
+          AppHeaderAction(
+            icon: FLucideIcons.trash2,
+            tooltip: '删除',
+            onTap: _delete,
+          ),
+      ],
+      children: [
+        EditorGroup(
+          children: [
+            DateField(
+              value: _date,
+              onChanged: (value) => setState(() => _date = value),
             ),
-        ],
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottom),
-            sliver: SliverList.list(
-              children: [
-                DateField(
-                  value: _date,
-                  onChanged: (value) => setState(() => _date = value),
-                ),
-                const SizedBox(height: 20),
-                DrugChoiceField(
-                  profileId: widget.profileId,
-                  names: drugOptions,
-                  selected: _drug,
-                  onChanged: (name) => setState(() => _drug = name),
-                ),
-                const SizedBox(height: 20),
-                const FormSectionLabel('部位'),
-                ChoiceChips(
-                  labels: siteOptions,
-                  selected: _site,
-                  onTap: (site) =>
-                      setState(() => _site = _site == site ? null : site),
-                ),
-                const SizedBox(height: 20),
-                AppTextField(controller: _place, label: const Text('地点 / 执行人')),
-                if (_recentPlaces.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  ListenableBuilder(
-                    listenable: _place,
-                    builder: (context, _) => ChoiceChips(
-                      labels: _recentPlaces,
-                      selected: _place.text.trim(),
-                      onTap: (place) => _place.text = place,
-                    ),
+            DrugChoiceField(
+              profileId: widget.profileId,
+              names: drugOptions,
+              selected: _drug,
+              onChanged: (name) => setState(() => _drug = name),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const EditorHeading(Text('部位'), icon: FLucideIcons.scanLine),
+                  const SizedBox(height: 12),
+                  ChoiceChips(
+                    labels: siteOptions,
+                    selected: _site,
+                    onTap: (site) =>
+                        setState(() => _site = _site == site ? null : site),
                   ),
                 ],
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _note,
-                  label: const Text('备注'),
-                  multiline: true,
-                  minLines: 2,
-                  maxLines: 6,
-                ),
-                if (kept != null) ...[
-                  const SizedBox(height: 24),
-                  InjectionPhotoField(
-                    label: '照片',
-                    kept: kept,
-                    pending: _pending,
-                    onRemoveKept: (photo) => setState(() => kept.remove(photo)),
-                    onRemovePending: (path) =>
-                        setState(() => _pending.remove(path)),
-                    onPicked: (paths) => setState(() => _pending.addAll(paths)),
-                  ),
-                ],
-                const SizedBox(height: 28),
-                BottomActionButton(
-                  label: '保存',
-                  busy: _saving || kept == null,
-                  onPressed: _save,
-                ),
-              ],
+              ),
             ),
+          ],
+        ),
+        EditorGroup(
+          children: [
+            AppTextField(
+              controller: _place,
+              label: const Text('地点 / 执行人'),
+              icon: FLucideIcons.mapPin,
+              hint: '输入地点或执行人',
+            ),
+            if (_recentPlaces.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: ListenableBuilder(
+                  listenable: _place,
+                  builder: (context, _) => ChoiceChips(
+                    labels: _recentPlaces,
+                    selected: _place.text.trim(),
+                    onTap: (place) => _place.text = place,
+                  ),
+                ),
+              ),
+            ],
+            AppTextField(
+              controller: _note,
+              hint: '补充本次注射情况',
+              label: const Text('备注'),
+              multiline: true,
+              minLines: 2,
+              maxLines: 6,
+            ),
+          ],
+        ),
+        if (kept != null) ...[
+          InjectionPhotoField(
+            label: '照片',
+            kept: kept,
+            pending: _pending,
+            onRemoveKept: (photo) => setState(() => kept.remove(photo)),
+            onRemovePending: (path) => setState(() => _pending.remove(path)),
+            onPicked: (paths) => setState(() => _pending.addAll(paths)),
           ),
         ],
-      ),
+      ],
     );
   }
 }

@@ -93,84 +93,90 @@ class _InjectionPlanScreenState extends ConsumerState<InjectionPlanScreen> {
         ?.where((drug) => drug.id == _drugId)
         .firstOrNull
         ?.name;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Scaffold(
-      body: AppTopBar(
-        title: '注射计划',
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottom),
-            sliver: SliverList.list(
-              children: [
-                DrugChoiceField(
-                  profileId: widget.profileId,
-                  names: [
-                    for (final drug in drugs ?? const <DrugEntry>[]) drug.name,
-                  ],
-                  selected: selectedName,
-                  onChanged: (name) => setState(() {
-                    _drugId = drugs
-                        ?.where((drug) => drug.name == name)
-                        .firstOrNull
-                        ?.id;
-                  }),
-                ),
-                const SizedBox(height: 20),
-                AppTextField(
-                  controller: _interval,
-                  label: const Text('间隔天数'),
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 6),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Text(
-                    '下次注射 = 最近一次实际注射日期 + 间隔天数',
-                    style: TextStyle(fontSize: 12, color: colors.inactive),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                FormSectionLabel(
-                  '常用部位（记录注射时可快速选择）',
-                  trailing: FormLinkButton(label: '添加', onTap: _addSite),
-                ),
-                if (_sites.isNotEmpty)
-                  ReorderableListView(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    buildDefaultDragHandles: false,
-                    onReorderItem: (from, to) => setState(() {
-                      _sites.insert(to, _sites.removeAt(from));
-                    }),
-                    children: [
-                      for (var i = 0; i < _sites.length; i++)
-                        _SiteRow(
-                          key: ValueKey(_sites[i]),
-                          index: i,
-                          label: _sites[i],
-                          onRemove: () => setState(() => _sites.removeAt(i)),
-                        ),
-                    ],
-                  ),
-                const SizedBox(height: 20),
-                AppTextField(
-                  controller: _note,
-                  label: const Text('注意事项'),
-                  multiline: true,
-                  minLines: 2,
-                  maxLines: 6,
-                ),
-                const SizedBox(height: 28),
-                BottomActionButton(
-                  label: '保存',
-                  busy: _saving || drugs == null,
-                  onPressed: _save,
-                ),
+    return EditorPage(
+      busy: _saving || drugs == null,
+      onSave: _save,
+      title: '注射计划',
+      children: [
+        EditorGroup(
+          children: [
+            DrugChoiceField(
+              profileId: widget.profileId,
+              names: [
+                for (final drug in drugs ?? const <DrugEntry>[]) drug.name,
               ],
+              selected: selectedName,
+              onChanged: (name) => setState(() {
+                _drugId = drugs
+                    ?.where((drug) => drug.name == name)
+                    .firstOrNull
+                    ?.id;
+              }),
             ),
+            AppTextField(
+              controller: _interval,
+              icon: FLucideIcons.calendarDays,
+              label: const Text('间隔天数'),
+              keyboardType: TextInputType.number,
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            '下次注射 = 最近一次实际注射日期 + 间隔天数',
+            style: TextStyle(fontSize: 12, color: colors.muted),
           ),
-        ],
-      ),
+        ),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              EditorHeading(
+                const Text('常用部位'),
+                icon: FLucideIcons.scanLine,
+                trailing: FormLinkButton(label: '添加', onTap: _addSite),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '记录注射时可快速选择',
+                style: TextStyle(color: colors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              if (_sites.isNotEmpty)
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorderItem: (from, to) => setState(() {
+                    _sites.insert(to, _sites.removeAt(from));
+                  }),
+                  children: [
+                    for (var i = 0; i < _sites.length; i++)
+                      _SiteRow(
+                        key: ValueKey(_sites[i]),
+                        index: i,
+                        label: _sites[i],
+                        onRemove: () => setState(() => _sites.removeAt(i)),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        EditorGroup(
+          children: [
+            AppTextField(
+              controller: _note,
+              hint: '补充注射注意事项',
+              label: const Text('注意事项'),
+              multiline: true,
+              minLines: 2,
+              maxLines: 6,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -193,8 +199,8 @@ class _SiteRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: colors.surface,
-        shape: context.radii.blockShape(side: BorderSide(color: colors.line)),
+        color: colors.fill,
+        shape: context.radii.blockShape(),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 2, 2, 2),
           child: Row(

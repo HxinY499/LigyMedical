@@ -8,8 +8,7 @@ import '../../../core/preferences/default_profile.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_widgets.dart';
-import '../../../shared/widgets/settings_widgets.dart';
-import 'profile_avatar.dart';
+import 'profile_palette.dart';
 import 'profile_theme.dart';
 
 class ProfileEditorScreen extends ConsumerStatefulWidget {
@@ -94,113 +93,70 @@ class _ProfileEditorScreenState extends ConsumerState<ProfileEditorScreen> {
 
   Widget _buildPage(BuildContext context) {
     final colors = context.colors;
-    final brightness = Theme.of(context).brightness;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Scaffold(
-      body: AppTopBar(
-        title: _editing ? '编辑档案' : '新建档案',
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottom),
-            sliver: SliverList.list(
-              children: [
-                Center(
-                  child: ListenableBuilder(
-                    listenable: _name,
-                    builder: (context, _) => ProfileAvatar(
-                      name: _name.text.trim(),
-                      colorIndex: _colorIndex,
-                      size: 64,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                AppTextField(
-                  controller: _name,
-                  label: const Text('称呼'),
-                  autofocus: !_editing,
-                ),
-                const SizedBox(height: 20),
-                const FormSectionLabel('档案主题色'),
-                SurfaceCard(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 8 * 44 ? 8 : 4;
-                      return Wrap(
-                        children: [
-                          for (var i = 0; i < kProfileAccents.length; i++)
-                            SizedBox(
-                              width: constraints.maxWidth / columns,
-                              child: Semantics(
-                                selected: i == _colorIndex,
-                                child: IconButton(
-                                  tooltip: '${profileColorName(i)}色',
-                                  onPressed: () =>
-                                      setState(() => _colorIndex = i),
-                                  icon: Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      color: profileColor(i, brightness),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: i == _colorIndex
-                                        ? Icon(
-                                            FLucideIcons.check,
-                                            size: 20,
-                                            color: colors.onPrimary,
-                                          )
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const FormSectionLabel('模块'),
-                SettingsCard(
+    return EditorPage(
+      title: _editing ? '编辑档案' : '新建档案',
+      busy: _saving,
+      onSave: _save,
+      children: [
+        EditorGroup(
+          children: [
+            ValueListenableBuilder(
+              valueListenable: _name,
+              builder: (context, value, _) =>
+                  ProfilePreview(name: value.text.trim(), index: _colorIndex),
+            ),
+            AppTextField(
+              controller: _name,
+              label: const Text('称呼'),
+              icon: FLucideIcons.userRound,
+              hint: '输入姓名或昵称',
+              autofocus: !_editing,
+            ),
+          ],
+        ),
+        ProfilePalette(
+          name: _name,
+          index: _colorIndex,
+          onChanged: (index) => setState(() => _colorIndex = index),
+        ),
+        SurfaceCard(
+          onTap: () => setState(() => _injection = !_injection),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SettingsItem(
+                    const EditorHeading(
+                      Text('注射记录'),
                       icon: FLucideIcons.syringe,
-                      title: '注射记录',
-                      subtitle: '定期注射的药物，带列表和日历视图',
-                      trailing: TrailingSwitch(
-                        value: _injection,
-                        onChange: (value) => setState(() => _injection = value),
-                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      '用列表和日历查看定期注射记录',
+                      style: TextStyle(fontSize: 13, color: colors.muted),
                     ),
                   ],
                 ),
-                const SizedBox(height: 28),
-                BottomActionButton(
-                  label: '保存',
-                  busy: _saving,
-                  onPressed: _save,
-                ),
-                if (_editing) ...[
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppButton(
-                      onPress: _delete,
-                      variant: AppButtonVariant.ghost,
-                      child: Text(
-                        '删除档案',
-                        style: TextStyle(color: colors.danger),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+              ),
+              const SizedBox(width: 12),
+              AppSwitch(
+                value: _injection,
+                onChange: (value) => setState(() => _injection = value),
+              ),
+            ],
+          ),
+        ),
+        if (_editing)
+          Center(
+            child: TextButton.icon(
+              onPressed: _saving ? null : _delete,
+              icon: const Icon(FLucideIcons.trash2, size: 16),
+              label: const Text('删除档案'),
+              style: TextButton.styleFrom(foregroundColor: colors.danger),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

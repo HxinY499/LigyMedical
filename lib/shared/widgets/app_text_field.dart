@@ -1,87 +1,152 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
-/// 应用统一输入框壳，转发到 forui 的 [FTextField]。
-///
-/// 薄封装作为「注入锚点」：以后想给所有输入框加统一校验样式 /
-/// 聚焦态/ 清除按钮，只改这一处。业务页一律用 [AppTextField]，
-/// 不裸用 FTextField / FTextFieldControl。
-///
-/// 传入已有的 [controller] 即可（内部包成 FTextFieldControl.managed）；
-/// 或用 [onChange] 直接监听文本变化（实时搜索场景）。
-class AppTextField extends StatelessWidget {
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_theme.dart';
+import 'editor_page.dart';
+
+/// 卡片里的录入行。无标题时用紧凑的内嵌样式，适用于数值组合、弹窗。
+class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
     this.controller,
     this.onChange,
     this.label,
+    this.icon = FLucideIcons.pencilLine,
     this.hint,
     this.autofocus = false,
     this.keyboardType,
     this.inputFormatters,
-    this.prefixBuilder,
     this.multiline = false,
     this.maxLength,
     this.minLines,
     this.maxLines = 1,
     this.onTap,
+    this.trailing,
+    this.emphasis = false,
   });
 
   final TextEditingController? controller;
-
-  /// 文本变化回调，参数是当前完整文本（已trim 前的原始值）。
   final ValueChanged<String>? onChange;
   final Widget? label;
+  final IconData icon;
   final String? hint;
   final bool autofocus;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
-
-  /// forui 的 prefix 构建器，签名为 (context, style, variants)。
-  /// 直接复用 forui 的 typedef，避免第三参数类型写错。
-  final FFieldIconBuilder<FTextFieldStyle>? prefixBuilder;
-
-  /// 是否多行输入（映射到 FTextField.multiline）。
   final bool multiline;
   final int? maxLength;
   final int? minLines;
   final int maxLines;
-
-  /// 输入框获得点击时的回调（如用于收起自定义键盘）。
   final VoidCallback? onTap;
+  final Widget? trailing;
+  final bool emphasis;
 
-  FTextFieldControl get _control => FTextFieldControl.managed(
-    controller: controller,
-    onChange: onChange == null ? null : (value) => onChange!(value.text),
-  );
+  @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (multiline) {
-      return FTextField.multiline(
-        control: _control,
-        label: label,
-        hint: hint,
-        autofocus: autofocus,
-        maxLength: maxLength,
-        minLines: minLines ?? 1,
-        maxLines: maxLines,
-        onTap: onTap,
-      );
-    }
-    return FTextField(
-      control: _control,
-      label: label,
-      hint: hint,
-      autofocus: autofocus,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      prefixBuilder: prefixBuilder,
-      maxLength: maxLength,
-      minLines: minLines,
-      maxLines: maxLines,
-      onTap: onTap,
+    final colors = context.colors;
+    final compact = widget.label == null;
+    final field = TextField(
+      controller: widget.controller,
+      focusNode: _focus,
+      autofocus: widget.autofocus,
+      onChanged: widget.onChange,
+      onTap: widget.onTap,
+      keyboardType: widget.multiline
+          ? TextInputType.multiline
+          : widget.keyboardType,
+      inputFormatters: widget.inputFormatters,
+      maxLength: widget.maxLength,
+      minLines: widget.minLines,
+      maxLines: widget.maxLines,
+      cursorColor: colors.primaryInk,
+      style: TextStyle(
+        fontSize: widget.emphasis
+            ? 30
+            : compact
+            ? 15
+            : 16,
+        fontWeight: widget.emphasis ? FontWeight.w600 : FontWeight.w400,
+        color: widget.emphasis ? colors.primaryInk : colors.ink,
+        height: 1.5,
+      ),
+      decoration: InputDecoration.collapsed(
+        hintText: widget.hint,
+        hintStyle: TextStyle(
+          color: colors.inactive,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+    );
+    return ListenableBuilder(
+      listenable: _focus,
+      builder: (context, child) {
+        final active = _focus.hasFocus;
+        return AnimatedContainer(
+          duration: context.motion(const Duration(milliseconds: 160)),
+          decoration: BoxDecoration(
+            color: active
+                ? Color.lerp(colors.surface, colors.primarySoft, 0.42)
+                : compact
+                ? colors.fill
+                : colors.surface,
+            borderRadius: compact ? context.radii.blockAll : null,
+            border: compact
+                ? Border.all(
+                    color: active ? colors.primary : Colors.transparent,
+                  )
+                : Border(
+                    left: BorderSide(
+                      color: active ? colors.primary : Colors.transparent,
+                      width: 3,
+                    ),
+                  ),
+          ),
+          child: child,
+        );
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _focus.requestFocus,
+        child: Padding(
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 11)
+              : EdgeInsets.fromLTRB(
+                  13,
+                  widget.trailing == null ? 16 : 8,
+                  16,
+                  14,
+                ),
+          child: compact
+              ? field
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    EditorHeading(
+                      widget.label!,
+                      icon: widget.icon,
+                      trailing: widget.trailing,
+                    ),
+                    SizedBox(height: widget.trailing == null ? 8 : 4),
+                    field,
+                  ],
+                ),
+        ),
+      ),
     );
   }
 }

@@ -312,143 +312,138 @@ class _RecordEditorScreenState extends ConsumerState<RecordEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final fieldDefs = ref.watch(fieldDefsProvider).value ?? const [];
-    final bottom = MediaQuery.paddingOf(context).bottom;
     final usedNames = _indicators.map((row) => row.name.text.trim()).toSet();
     final quickIndicators = _knownIndicators
         .where((item) => !usedNames.contains(item.name))
         .toList();
 
-    return Scaffold(
-      body: AppTopBar(
-        title: _editing ? '编辑记录' : '新建记录',
-        actions: [
-          AppHeaderAction(
-            icon: FLucideIcons.check,
-            tooltip: '保存',
-            onTap: _saving ? null : _save,
-          ),
-        ],
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 4, 20, 24 + bottom),
-            sliver: SliverList.list(
-              children: [
-                AppTabs<RecordKind>(
-                  values: RecordKind.values,
-                  labelOf: (kind) => kind.label,
-                  selected: _kind,
-                  onChanged: (kind) => setState(() => _kind = kind),
+    final checkup = _kind == RecordKind.checkup;
+    return EditorPage(
+      title: _editing ? '编辑记录' : '新建记录',
+      busy: _saving,
+      onSave: _save,
+      actions: [
+        AppHeaderAction(
+          icon: FLucideIcons.check,
+          tooltip: '保存',
+          onTap: _saving ? null : _save,
+        ),
+      ],
+      children: [
+        AppTabs<RecordKind>(
+          values: RecordKind.values,
+          labelOf: (kind) => kind.label,
+          iconOf: (kind) => kind == RecordKind.visit
+              ? FLucideIcons.stethoscope
+              : FLucideIcons.clipboardList,
+          selected: _kind,
+          onChanged: (kind) => setState(() => _kind = kind),
+        ),
+        EditorGroup(
+          children: [
+            DateField(
+              value: _date,
+              onChanged: (value) => setState(() => _date = value),
+            ),
+            AppTextField(
+              controller: _hospital,
+              icon: FLucideIcons.hospital,
+              label: Text(checkup ? '体检机构' : '医院 / 医生'),
+              hint: checkup ? '输入体检机构名称' : '输入医院或医生姓名',
+            ),
+          ],
+        ),
+        EditorGroup(
+          children: [
+            AppTextField(
+              controller: _content,
+              icon: FLucideIcons.notebookPen,
+              label: const Text('内容'),
+              trailing: FormLinkButton(label: '添加字段', onTap: _addField),
+              hint: checkup ? '记录体检结果、复查建议等' : '记录症状、诊断或医嘱等',
+              multiline: true,
+              minLines: 4,
+              maxLines: 14,
+            ),
+            for (final def in fieldDefs)
+              AppTextField(
+                key: ValueKey(def.id),
+                controller: _fieldController(def.id),
+                label: Text(def.name),
+                hint: '填写${def.name}',
+                multiline: true,
+                minLines: 1,
+                maxLines: 6,
+              ),
+          ],
+        ),
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              EditorHeading(
+                const Text('指标'),
+                icon: FLucideIcons.chartLine,
+                trailing: FormLinkButton(
+                  label: '新指标',
+                  onTap: () => _addIndicator(),
                 ),
-                const SizedBox(height: 18),
-                DateField(
-                  value: _date,
-                  onChanged: (value) => setState(() => _date = value),
+              ),
+              if (_indicators.isNotEmpty) const SizedBox(height: 12),
+              for (var i = 0; i < _indicators.length; i++)
+                _IndicatorInputRow(
+                  key: ObjectKey(_indicators[i]),
+                  row: _indicators[i],
+                  onNameChanged: (name) =>
+                      _onIndicatorNameChanged(_indicators[i], name),
+                  onRemove: () => _removeIndicator(i),
                 ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _hospital,
-                  label: Text(_kind == RecordKind.checkup ? '体检机构' : '医院 / 医生'),
-                ),
-                const SizedBox(height: 16),
-                AppTextField(
-                  controller: _content,
-                  label: const Text('内容'),
-                  multiline: true,
-                  minLines: 4,
-                  maxLines: 14,
-                ),
-                for (final def in fieldDefs) ...[
-                  const SizedBox(height: 16),
-                  AppTextField(
-                    controller: _fieldController(def.id),
-                    label: Text(def.name),
-                    multiline: true,
-                    minLines: 1,
-                    maxLines: 6,
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FormLinkButton(label: '添加字段', onTap: _addField),
-                ),
-                const SizedBox(height: 16),
-                FormSectionLabel(
-                  '指标',
-                  trailing: FormLinkButton(
-                    label: '新指标',
-                    onTap: () => _addIndicator(),
-                  ),
-                ),
-                for (var i = 0; i < _indicators.length; i++)
-                  _IndicatorInputRow(
-                    key: ObjectKey(_indicators[i]),
-                    row: _indicators[i],
-                    onNameChanged: (name) =>
-                        _onIndicatorNameChanged(_indicators[i], name),
-                    onRemove: () => _removeIndicator(i),
-                  ),
-                if (quickIndicators.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final item in quickIndicators)
-                        AppChip(
-                          label: item.name,
-                          icon: FLucideIcons.plus,
-                          onTap: () => _addIndicator(item),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 24),
-                const FormSectionLabel('附件'),
-                if (_kept.isNotEmpty || _pending.isNotEmpty) ...[
-                  _AttachmentEditor(
-                    kept: _kept,
-                    pending: _pending,
-                    onRemoveKept: (item) => setState(() => _kept.remove(item)),
-                    onRemovePending: (item) =>
-                        setState(() => _pending.remove(item)),
-                    onRenameKept: _renameKept,
-                    onRenamePending: _renamePending,
-                  ),
-                  const SizedBox(height: 10),
-                ],
+              if (quickIndicators.isNotEmpty) ...[
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    AppChip(
-                      label: '拍照',
-                      icon: FLucideIcons.camera,
-                      onTap: () => _pickImages(ImageSource.camera),
-                    ),
-                    AppChip(
-                      label: '相册',
-                      icon: FLucideIcons.image,
-                      onTap: () => _pickImages(ImageSource.gallery),
-                    ),
-                    AppChip(
-                      label: 'PDF',
-                      icon: FLucideIcons.fileText,
-                      onTap: _pickPdf,
-                    ),
+                    for (final item in quickIndicators)
+                      AppChip(
+                        label: item.name,
+                        icon: FLucideIcons.plus,
+                        onTap: () => _addIndicator(item),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 32),
-                BottomActionButton(
-                  label: '保存',
-                  busy: _saving,
-                  onPressed: _save,
-                ),
               ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const EditorHeading(Text('附件'), icon: FLucideIcons.paperclip),
+              const SizedBox(height: 14),
+              if (_kept.isNotEmpty || _pending.isNotEmpty) ...[
+                _AttachmentEditor(
+                  kept: _kept,
+                  pending: _pending,
+                  onRemoveKept: (item) => setState(() => _kept.remove(item)),
+                  onRemovePending: (item) =>
+                      setState(() => _pending.remove(item)),
+                  onRenameKept: _renameKept,
+                  onRenamePending: _renamePending,
+                ),
+                const SizedBox(height: 10),
+              ],
+              AttachmentActions(
+                camera: () => _pickImages(ImageSource.camera),
+                gallery: () => _pickImages(ImageSource.gallery),
+                pdf: _pickPdf,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -467,44 +462,61 @@ class _IndicatorInputRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = AppTextField(
+      controller: row.name,
+      hint: '名称',
+      onChange: onNameChanged,
+    );
+    final remove = IconButton(
+      tooltip: '移除指标',
+      onPressed: onRemove,
+      padding: EdgeInsets.zero,
+      icon: Icon(FLucideIcons.x, size: 18, color: context.colors.muted),
+    );
+    final value = AppTextField(
+      controller: row.value,
+      hint: '数值',
+      keyboardType: const TextInputType.numberWithOptions(
+        decimal: true,
+        signed: true,
+      ),
+    );
+    final unit = AppTextField(controller: row.unit, hint: '单位');
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: AppTextField(
-              controller: row.name,
-              hint: '名称',
-              onChange: onNameChanged,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 3,
-            child: AppTextField(
-              controller: row.value,
-              hint: '数值',
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 3,
-            child: AppTextField(controller: row.unit, hint: '单位'),
-          ),
-          SizedBox(
-            width: 36,
-            child: IconButton(
-              onPressed: onRemove,
-              padding: EdgeInsets.zero,
-              icon: Icon(FLucideIcons.x, size: 18, color: context.colors.muted),
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth <
+              MediaQuery.textScalerOf(context).scale(360)) {
+            return Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: name),
+                    remove,
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: value),
+                    Expanded(child: unit),
+                  ],
+                ),
+              ],
+            );
+          }
+          return Row(
+            spacing: 8,
+            children: [
+              Expanded(flex: 5, child: name),
+              Expanded(flex: 3, child: value),
+              Expanded(flex: 4, child: unit),
+              remove,
+            ],
+          );
+        },
       ),
     );
   }

@@ -23,37 +23,45 @@ class DrugChoiceField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FormSectionLabel(
-          '药品',
-          trailing: FormLinkButton(
-            label: '管理药品',
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          EditorHeading(
+            const Text('药品'),
             icon: FLucideIcons.pill,
-            onTap: () => Navigator.of(context).push(
-              profileRoute<void>(
-                profileId,
-                (_) => DrugListScreen(profileId: profileId),
+            trailing: FormLinkButton(
+              label: '管理药品',
+              icon: FLucideIcons.settings2,
+              onTap: () => Navigator.of(context).push(
+                profileRoute<void>(
+                  profileId,
+                  (_) => DrugListScreen(profileId: profileId),
+                ),
               ),
             ),
           ),
-        ),
-        if (names.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(left: 4),
-            child: Text(
-              '还没有药品',
-              style: TextStyle(fontSize: 13.5, color: context.colors.inactive),
+          const SizedBox(height: 10),
+          if (names.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Text(
+                '还没有药品',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: context.colors.inactive,
+                ),
+              ),
+            )
+          else
+            ChoiceChips(
+              labels: names,
+              selected: selected,
+              onTap: (name) => onChanged(name == selected ? null : name),
             ),
-          )
-        else
-          ChoiceChips(
-            labels: names,
-            selected: selected,
-            onTap: (name) => onChanged(name == selected ? null : name),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

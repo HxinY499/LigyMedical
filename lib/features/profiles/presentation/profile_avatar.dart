@@ -5,10 +5,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/color_shift.dart';
 
 /// 档案可选的标识色，同时就是进入该档案后的主题色。顺序即存库下标，只能往后追加。
-///
-/// 全部取「能当主题色用」的颜色：LigyTally 的六个预设（浅 / 深两支分别为白底和深底
-/// 挑过），再加两支按预设平均亮度钉住的自选色。不收黄色、灰色这类主色——
-/// 黄底按钮压不住白字，灰色分不出选中态。
 const kProfileAccents = [
   AccentChoice.preset(AppAccent.blue),
   AccentChoice.preset(AppAccent.orange),
@@ -20,11 +16,39 @@ const kProfileAccents = [
   AccentChoice.custom(hue: 30, saturation: 0.6),
 ];
 
-AccentChoice profileAccent(int index) =>
-    kProfileAccents[index.clamp(0, kProfileAccents.length - 1)];
+/// 保留原来的预设序号。自选色在独立区间按 1° 和 1% 存成一个整数，
+/// 沿用现有 colorIndex 字段和备份格式，给未来的预设留出空间。
+const _customBase = 1000000;
+const _hueStride = 1000;
 
-String profileColorName(int index) =>
-    profileAccent(index).preset?.label ?? (index == 3 ? '绿' : '棕');
+int customProfileIndex(int hue, int saturation) =>
+    _customBase +
+    hue.clamp(0, 360) * _hueStride +
+    saturation.clamp((kAccentMinSaturation * 100).round(), 100);
+
+bool isCustomProfileColor(int index) {
+  final code = index - _customBase;
+  final saturation = code % _hueStride;
+  return code >= 0 &&
+      code ~/ _hueStride <= 360 &&
+      saturation >= kAccentMinSaturation * 100 &&
+      saturation <= 100;
+}
+
+AccentChoice profileAccent(int index) {
+  if (isCustomProfileColor(index)) {
+    final code = index - _customBase;
+    return AccentChoice.custom(
+      hue: (code ~/ _hueStride).toDouble(),
+      saturation: (code % _hueStride) / 100,
+    );
+  }
+  return kProfileAccents[index.clamp(0, kProfileAccents.length - 1)];
+}
+
+String profileColorName(int index) => isCustomProfileColor(index)
+    ? '自选'
+    : profileAccent(index).preset?.label ?? (index == 3 ? '绿' : '棕');
 
 Color profileColor(int index, Brightness brightness) =>
     profileAccent(index).primaryOf(brightness);

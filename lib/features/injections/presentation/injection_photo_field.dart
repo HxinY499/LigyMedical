@@ -35,46 +35,37 @@ class InjectionPhotoField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FormSectionLabel(label),
-        if (kept.isNotEmpty || pending.isNotEmpty) ...[
-          EditablePhotoGrid(
-            photos: [
-              for (final photo in kept)
-                storedEditablePhoto(
-                  path: photo.path,
-                  thumbnailPath: photo.thumbnailPath,
-                  onRemove: () => onRemoveKept(photo),
-                ),
-              for (final path in pending)
-                pendingEditablePhoto(
-                  context,
-                  sourcePath: path,
-                  onRemove: () => onRemovePending(path),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-        ],
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            AppChip(
-              label: '拍照',
-              icon: FLucideIcons.camera,
-              onTap: () => _pick(context, ImageSource.camera),
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          EditorHeading(Text(label), icon: FLucideIcons.image),
+          const SizedBox(height: 14),
+          if (kept.isNotEmpty || pending.isNotEmpty) ...[
+            EditablePhotoGrid(
+              photos: [
+                for (final photo in kept)
+                  storedEditablePhoto(
+                    path: photo.path,
+                    thumbnailPath: photo.thumbnailPath,
+                    onRemove: () => onRemoveKept(photo),
+                  ),
+                for (final path in pending)
+                  pendingEditablePhoto(
+                    context,
+                    sourcePath: path,
+                    onRemove: () => onRemovePending(path),
+                  ),
+              ],
             ),
-            AppChip(
-              label: '相册',
-              icon: FLucideIcons.image,
-              onTap: () => _pick(context, ImageSource.gallery),
-            ),
+            const SizedBox(height: 10),
           ],
-        ),
-      ],
+          AttachmentActions(
+            camera: () => _pick(context, ImageSource.camera),
+            gallery: () => _pick(context, ImageSource.gallery),
+          ),
+        ],
+      ),
     );
   }
 }

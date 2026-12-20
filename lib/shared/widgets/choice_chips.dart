@@ -74,12 +74,14 @@ class AppChip extends StatelessWidget {
                   Icon(icon, size: 14, color: foreground),
                   const SizedBox(width: 4),
                 ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: foreground,
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: foreground,
+                    ),
                   ),
                 ),
               ],

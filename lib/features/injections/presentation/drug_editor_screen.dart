@@ -108,47 +108,40 @@ class _DrugEditorScreenState extends ConsumerState<DrugEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final kept = _kept;
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return Scaffold(
-      body: AppTopBar(
-        title: _editing ? '编辑药品' : '添加药品',
-        actions: [
-          if (_editing)
-            AppHeaderAction(
-              icon: FLucideIcons.trash2,
-              tooltip: '删除',
-              onTap: _delete,
+    return EditorPage(
+      busy: _saving || kept == null,
+      onSave: _save,
+      title: _editing ? '编辑药品' : '添加药品',
+      actions: [
+        if (_editing)
+          AppHeaderAction(
+            icon: FLucideIcons.trash2,
+            tooltip: '删除',
+            onTap: _delete,
+          ),
+      ],
+      children: [
+        EditorGroup(
+          children: [
+            AppTextField(
+              controller: _name,
+              label: const Text('名称'),
+              icon: FLucideIcons.pill,
+              hint: '输入药品名称',
             ),
-        ],
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottom),
-            sliver: SliverList.list(
-              children: [
-                AppTextField(controller: _name, label: const Text('名称')),
-                if (kept != null) ...[
-                  const SizedBox(height: 20),
-                  InjectionPhotoField(
-                    label: '照片',
-                    kept: kept,
-                    pending: _pending,
-                    onRemoveKept: (photo) => setState(() => kept.remove(photo)),
-                    onRemovePending: (path) =>
-                        setState(() => _pending.remove(path)),
-                    onPicked: (paths) => setState(() => _pending.addAll(paths)),
-                  ),
-                ],
-                const SizedBox(height: 28),
-                BottomActionButton(
-                  label: '保存',
-                  busy: _saving || kept == null,
-                  onPressed: _save,
-                ),
-              ],
-            ),
+          ],
+        ),
+        if (kept != null) ...[
+          InjectionPhotoField(
+            label: '照片',
+            kept: kept,
+            pending: _pending,
+            onRemoveKept: (photo) => setState(() => kept.remove(photo)),
+            onRemovePending: (path) => setState(() => _pending.remove(path)),
+            onPicked: (paths) => setState(() => _pending.addAll(paths)),
           ),
         ],
-      ),
+      ],
     );
   }
 }

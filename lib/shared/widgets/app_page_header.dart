@@ -609,6 +609,7 @@ class AppTopBar extends StatelessWidget {
     this.backgroundColor,
     this.bottom,
     this.controller,
+    this.keyboardDismissBehavior,
   });
 
   final String title;
@@ -628,11 +629,13 @@ class AppTopBar extends StatelessWidget {
   final Widget? bottom;
 
   final ScrollController? controller;
+  final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior;
 
   @override
   Widget build(BuildContext context) {
     final scroll = CustomScrollView(
       controller: controller,
+      keyboardDismissBehavior: keyboardDismissBehavior,
       slivers: [
         AppHeaderSliver(
           title: title,

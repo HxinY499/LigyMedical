@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/color_shift.dart';
 import '../../core/utils/format.dart';
-import 'app_button.dart';
 import 'app_picker_sheet.dart';
 
 /// 表单分区标题，右侧可挂一个操作。
@@ -52,26 +52,20 @@ class FormLinkButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: context.radii.chipAll,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: colors.primary),
-            const SizedBox(width: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: colors.primary,
-              ),
-            ),
-          ],
-        ),
+    return TextButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 15),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        visualDensity: VisualDensity.standard,
+        foregroundColor: colors.primaryInk,
+        backgroundColor: colors.primarySoft,
+        tapTargetSize: MaterialTapTargetSize.padded,
       ),
     );
   }
@@ -93,52 +87,63 @@ class DateField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: colors.ink,
+    return InkWell(
+      onTap: () async {
+        FocusManager.instance.primaryFocus?.unfocus();
+        final picked = await showAppDatePicker(context, initial: value);
+        if (picked != null && context.mounted) onChanged(picked);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        child: OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.start,
+          spacing: 12,
+          overflowSpacing: 8,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  FLucideIcons.calendarDays,
+                  size: 18,
+                  color: colors.primaryInk,
+                ),
+                const SizedBox(width: 9),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: colors.ink,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ),
-        Material(
-          color: colors.surface,
-          shape: context.radii.blockShape(side: BorderSide(color: colors.line)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () async {
-              final picked = await showAppDatePicker(context, initial: value);
-              if (picked != null) onChanged(picked);
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              child: Row(
-                children: [
-                  Icon(FLucideIcons.calendar, size: 17, color: colors.muted),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      formatFullDate(value),
-                      style: TextStyle(fontSize: 15, color: colors.ink),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    formatFullDate(value),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: colors.primaryInk,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  Icon(
-                    FLucideIcons.chevronDown,
-                    size: 16,
-                    color: colors.inactive,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  FLucideIcons.chevronRight,
+                  size: 16,
+                  color: colors.inactive,
+                ),
+              ],
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -192,11 +197,31 @@ class BottomActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final primary = withRelativeLuminance(
+      colors.primary,
+      colors.isDark ? 0.14 : 0.12,
+    );
     return SizedBox(
       width: double.infinity,
-      child: AppButton(
-        onPress: busy ? null : onPressed,
-        child: Text(busy ? '保存中…' : label),
+      child: FilledButton.icon(
+        onPressed: busy ? null : onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 50),
+          shape: context.radii.blockShape(),
+        ),
+        icon: busy
+            ? const SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(FLucideIcons.check, size: 19),
+        label: Text(
+          busy ? '保存中…' : label,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
       ),
     );
   }
